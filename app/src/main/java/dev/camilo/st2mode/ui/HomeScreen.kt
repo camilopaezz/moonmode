@@ -202,6 +202,8 @@ internal fun HomeScreen(
                         Text(name, style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
                     }
                     ConnectionStatus(state, canConnect, hasError, reducedMotion, Modifier.padding(top = 8.dp))
+                    // Indented past the 8 dp status dot and its 8 dp gap, under the status text.
+                    BatteryLine(state, Modifier.padding(start = 16.dp, top = 4.dp))
                     val actionLabel = stringResource(when {
                         state.status == "error" -> R.string.retry
                         canConnect -> R.string.connect

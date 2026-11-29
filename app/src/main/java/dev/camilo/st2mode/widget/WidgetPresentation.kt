@@ -12,7 +12,7 @@ internal data class WidgetPresentation(val lastKnownMode: AncMode?, val status: 
 internal fun widgetBatteryText(levels: BatteryLevels?, now: Long): String? {
     if (levels == null || !levels.isRecent(now)) return null
     return listOfNotNull(
-        levels.left?.takeIf { it > 0 }?.let { "L $it%" },
-        levels.right?.takeIf { it > 0 }?.let { "R $it%" },
+        levels.shownLeft?.let { "L $it%" },
+        levels.shownRight?.let { "R $it%" },
     ).joinToString(" · ").takeIf { it.isNotEmpty() }
 }
