@@ -2,6 +2,7 @@
 <resources>
     <color name="st2_widget_surface">@android:color/system_surface_container_high_dark</color>
     <color name="st2_widget_on_surface">@android:color/system_on_surface_dark</color>
+    <color name="st2_widget_status_surface">@android:color/system_surface_container_highest_dark</color>
     <color name="st2_widget_status">@android:color/system_on_surface_variant_dark</color>
     <color name="st2_widget_selected">@android:color/system_secondary_container_dark</color>
     <color name="st2_widget_on_selected">@android:color/system_on_secondary_container_dark</color>
