@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="st2_widget_min_width">250dp</dimen>
-    <dimen name="st2_widget_min_height">96dp</dimen>
     <dimen name="st2_widget_padding_h">6dp</dimen>
     <dimen name="st2_widget_padding_v">6dp</dimen>
     <dimen name="st2_widget_text_size">12sp</dimen>
