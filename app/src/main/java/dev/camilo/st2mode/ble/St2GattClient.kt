@@ -308,6 +308,12 @@ data class ClientState(
     val ready: Boolean = false,
     /** The control link in use. Meaningful only while [ready]. */
     val transport: Transport? = null,
+    /** The selected earbuds' latest battery reading, live or from the saved cache. */
+    val battery: BatteryLevels? = null,
+    /** [battery] came from the current session. Meaningful only while [ready]. */
+    val batteryLive: Boolean = false,
+    /** The current session asked for battery levels and got no answer. Meaningful only while [ready]. */
+    val batteryMissing: Boolean = false,
 )
 
 /**
@@ -404,12 +410,23 @@ class St2GattClient(private val context: Context) {
         }
     }
     private var batteryRequest: CompletableDeferred<Boolean>? = null
-    private val batteryTimeoutRunnable = Runnable { finishBatteryRequest(false) }
+    private val batteryTimeoutRunnable = Runnable { finishBatteryRequest(false, unanswered = true) }
 
-    private fun finishBatteryRequest(success: Boolean) {
+    /** [unanswered]: the earbuds failed this session's request, as opposed to the session closing. */
+    private fun finishBatteryRequest(success: Boolean, unanswered: Boolean = false) {
         worker.removeCallbacks(batteryTimeoutRunnable)
-        batteryRequest?.complete(success)
+        val pending = batteryRequest
+        pending?.complete(success)
         batteryRequest = null
+        val address = activeBondedAddress
+        if (unanswered && pending != null && ready && address != null) {
+            hopSession {
+                _state.update {
+                    if (it.ready && it.selectedAddress.equals(address, ignoreCase = true)) it.copy(batteryMissing = true)
+                    else it
+                }
+            }
+        }
     }
 
     private fun requestBattery(): CompletableDeferred<Boolean> {
@@ -484,9 +501,17 @@ class St2GattClient(private val context: Context) {
             selectionStore.clearLastKnownMode()
         }
         val lastKnown = selectionStore.loadLastKnownMode()
+        val cachedBattery = selected?.let(selectionStore::loadBatteryLevels)
         hop {
             _state.update {
-                it.copy(bonded = list, selectedAddress = selected, lastKnownMode = lastKnown)
+                val sameDevice = it.selectedAddress == selected
+                it.copy(
+                    bonded = list, selectedAddress = selected, lastKnownMode = lastKnown,
+                    // A live reading is newer than the cache it was saved to.
+                    battery = if (sameDevice && it.batteryLive) it.battery else cachedBattery,
+                    batteryLive = sameDevice && it.batteryLive,
+                    batteryMissing = sameDevice && it.batteryMissing,
+                )
             }
         }
     }
@@ -497,10 +522,14 @@ class St2GattClient(private val context: Context) {
                 cancelAttempt()
                 selectionStore.saveSelectedAddress(address)
                 selectionStore.clearLastKnownMode()
+                val cachedBattery = selectionStore.loadBatteryLevels(address)
                 hop {
                     _state.update {
                         it.copy(
                             selectedAddress = address,
+                            battery = cachedBattery,
+                            batteryLive = false,
+                            batteryMissing = false,
                             status = "disconnected",
                             errorMessage = null,
                             currentMode = null,
@@ -616,7 +645,8 @@ class St2GattClient(private val context: Context) {
         ready = true
         hopSession {
             _state.update {
-                it.copy(status = "connected", errorMessage = null, ready = true, transport = Transport.Rfcomm)
+                it.copy(status = "connected", errorMessage = null, ready = true, transport = Transport.Rfcomm,
+                    batteryLive = false, batteryMissing = false)
             }
         }
         // A widget command registered before the socket opened goes first.
@@ -1112,7 +1142,7 @@ class St2GattClient(private val context: Context) {
         if (!ok) {
             writes.finish(success = false)
             if (op is GattOp.WriteCommand && op.kind == CommandKind.BATTERY_GET) {
-                finishBatteryRequest(false)
+                finishBatteryRequest(false, unanswered = true)
                 onOpFinished()
             } else if (op is GattOp.WriteCommand && op.isGet) {
                 poll.onGetSettled()
@@ -1197,11 +1227,18 @@ class St2GattClient(private val context: Context) {
             if (!address.equals(selectionStore.loadSelectedAddress(), ignoreCase = true)) return
             selectionStore.saveBatteryLevels(address, battery)
             finishBatteryRequest(true)
-            hopSession { St2ModeWidget.updateAll(context, preserveStatus = true) }
+            hopSession {
+                _state.update {
+                    if (it.selectedAddress.equals(address, ignoreCase = true)) {
+                        it.copy(battery = battery, batteryLive = true, batteryMissing = false)
+                    } else it
+                }
+                St2ModeWidget.updateAll(context, preserveStatus = true)
+            }
             return
         }
         if (Gaia.parse(value)?.commandValue == Gaia.GET_BATTERY_LEVELS_ERROR) {
-            finishBatteryRequest(false)
+            finishBatteryRequest(false, unanswered = true)
             return
         }
         val mode = decodeModeReport(value) ?: return
@@ -1238,7 +1275,7 @@ class St2GattClient(private val context: Context) {
         }
         val completedMode = writes.finish(success)
         if (inFlightOp.kind == CommandKind.BATTERY_GET) {
-            if (!success) finishBatteryRequest(false)
+            if (!success) finishBatteryRequest(false, unanswered = true)
             onOpFinished()
             return
         }
@@ -1389,7 +1426,8 @@ class St2GattClient(private val context: Context) {
                         connectingCached = false
                         hopSession {
                             _state.update {
-                                it.copy(status = "connected", errorMessage = null, ready = true, transport = Transport.Ble)
+                                it.copy(status = "connected", errorMessage = null, ready = true, transport = Transport.Ble,
+                                    batteryLive = false, batteryMissing = false)
                             }
                         }
                         if (!earlySetCompleted && !writes.hasSet()) {

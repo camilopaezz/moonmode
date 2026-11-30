@@ -190,8 +190,8 @@ class St2ModeWidget : AppWidgetProvider() {
                 app.getString(
                     R.string.st2_widget_battery_description,
                     deviceCaption,
-                    battery?.left?.takeIf { level -> level > 0 }?.let { level -> app.getString(R.string.st2_widget_left_battery, level) }.orEmpty(),
-                    battery?.right?.takeIf { level -> level > 0 }?.let { level -> app.getString(R.string.st2_widget_right_battery, level) }.orEmpty(),
+                    battery?.shownLeft?.let { level -> app.getString(R.string.st2_widget_left_battery, level) }.orEmpty(),
+                    battery?.shownRight?.let { level -> app.getString(R.string.st2_widget_right_battery, level) }.orEmpty(),
                     android.text.format.DateFormat.getTimeFormat(app).format(java.util.Date(requireNotNull(battery).measuredAt)),
                 )
             } ?: app.getString(R.string.st2_widget_open_device, deviceCaption)

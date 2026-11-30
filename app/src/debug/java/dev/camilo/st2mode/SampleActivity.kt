@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.camilo.st2mode.ble.AncMode
+import dev.camilo.st2mode.ble.BatteryLevels
 import dev.camilo.st2mode.ble.BleEndpoint
 import dev.camilo.st2mode.ble.BondedDevice
 import dev.camilo.st2mode.ble.ClientState
@@ -22,7 +23,8 @@ import dev.camilo.st2mode.widget.St2ModeWidget
  * `adb shell am start -n dev.camilo.st2mode/.SampleActivity --es screen home|settings
  *  --es state connected|cached|error|setup --es theme light|dark`, or the deep link
  * `moonmode-sample://sample?screen=home&state=connected&theme=dark`. Add `widget=off|anc|transparency`
- * to seed the widget's last-known mode for review.
+ * to seed the widget's last-known mode for review. Add `battery=82,64` for a live reading
+ * (`-` marks an unknown bud), `battery=82,64,cached` for a saved one, or `battery=unavailable`.
  */
 class SampleActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,7 +37,7 @@ class SampleActivity : ComponentActivity() {
             "dark" -> ThemePreference.Dark
             else -> ThemePreference.System
         }
-        val initial = sampleState(extra("state") ?: "connected")
+        val initial = sampleState(extra("state") ?: "connected").withSampleBattery(extra("battery"))
         extra("widget")?.let { name ->
             AncMode.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { mode ->
                 St2SelectionStore(this).saveLastKnownMode(mode)
@@ -77,4 +79,17 @@ private fun sampleState(name: String): ClientState {
         ))
         else -> base.copy(status = "connected", ready = true, currentMode = AncMode.Anc, lastKnownMode = AncMode.Anc)
     }
+}
+
+private fun ClientState.withSampleBattery(spec: String?): ClientState {
+    if (spec == null) return this
+    val now = System.currentTimeMillis()
+    if (spec == "unavailable") return copy(battery = BatteryLevels(null, null, now), batteryLive = true)
+    val parts = spec.split(',')
+    val cached = parts.getOrNull(2) == "cached"
+    return copy(
+        battery = BatteryLevels(parts.getOrNull(0)?.toIntOrNull(), parts.getOrNull(1)?.toIntOrNull(),
+            if (cached) now - 3 * 60 * 60 * 1000L else now),
+        batteryLive = !cached,
+    )
 }
