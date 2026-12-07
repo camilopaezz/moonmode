@@ -1,0 +1,64 @@
+# MoonMode: noise-cancelling mode and battery for SPACE TRAVEL 2 earbuds.
+# The plugin is a front end for the `moonmode` daemon in this repository's
+# desktop/ directory; the daemon holds the Bluetooth control channel.
+
+id = "camilopaezz/moonmode"
+name = "MoonMode"
+version = "0.1.0"
+plugin_api = 43
+author = "Camilo Paez"
+license = "MIT"
+dependencies = ["moonmode"]
+tags = ["bar", "panel", "service", "audio", "bluetooth"]
+icon = "headphones"
+description = "Switch ANC, transparency and off on Space Travel 2 earbuds, and see their battery."
+
+[[setting]]
+key = "moonmode_bin"
+type = "string"
+label_key = "settings.moonmode_bin.label"
+description_key = "settings.moonmode_bin.description"
+default = ""
+advanced = true
+
+[[setting]]
+key = "show_osd"
+type = "bool"
+label_key = "settings.show_osd.label"
+description_key = "settings.show_osd.description"
+default = true
+
+[[service]]
+id = "link"
+entry = "service.luau"
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"
+
+  [[widget.setting]]
+  key = "show_battery"
+  type = "bool"
+  label_key = "settings.show_battery.label"
+  description_key = "settings.show_battery.description"
+  default = false
+
+  [[widget.setting]]
+  key = "hide_when_disconnected"
+  type = "bool"
+  label_key = "settings.hide_when_disconnected.label"
+  description_key = "settings.hide_when_disconnected.description"
+  default = false
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 400
+height = 232
+placement = "attached"
+position = "auto"
+open_near_click = true
+
+[[shortcut]]
+id = "cycle"
+entry = "shortcut.luau"

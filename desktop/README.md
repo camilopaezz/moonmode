@@ -2,8 +2,8 @@
 
 ANC control for SPACE TRAVEL 2 from a Linux desktop. `moonmode daemon` holds the
 earbuds' GAIA control channel; the other commands talk to it over
-`$XDG_RUNTIME_DIR/moonmode.sock`. A Noctalia bar plugin is planned on top of the
-CLI.
+`$XDG_RUNTIME_DIR/moonmode.sock`. The [Noctalia plugin](noctalia/moonmode/README.md)
+puts it in the bar.
 
 The protocol code is a port of the Android app's (`ble/Gaia.kt`, `GaiaClassic`,
 `AncMode.kt`, `BatteryLevels.kt` and the settle rules in `ModePoll`), and its tests
@@ -31,13 +31,17 @@ $ moonmode status --json
 {"ok":true,"status":{"state":"connected","device":{"address":"…","name":"Space Travel 2","firmware":"1.6.0"},"mode":"anc","battery":{"left":80,"right":70,"measured_at":1796611007},"message":null}}
 ```
 
+`moonmode watch` prints the status as a JSON line on every change (and every
+30 seconds) until stopped, and keeps retrying while the daemon is down.
+
 `refresh` reads mode and battery now, `reconnect` reopens the control channel and
 `disconnect` closes it. Every command accepts `--json`. Exit codes: `0` success,
 `1` the command failed, `2` bad arguments, `3` the daemon is not running.
 
 `state` is one of `no_adapter`, `no_device`, `offline` (not connected to this
 computer), `idle` (connected for audio, control channel closed), `connecting`,
-`connected` or `unavailable` (the control channel could not be opened). `mode` is
+`connected`, `unavailable` (the control channel could not be opened) or, from
+the CLI only, `no_daemon`. `mode` is
 `null` unless connected. `battery` keeps the last reading for 24 hours; a bud in
 the case reports `null`.
 

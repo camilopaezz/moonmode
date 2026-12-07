@@ -19,7 +19,12 @@ use crate::protocol::Mode;
 #[serde(tag = "cmd", rename_all = "snake_case")]
 pub enum Request {
     Status,
-    Set { mode: Mode },
+    /// Keeps the connection open and writes one [`Status`] line per change,
+    /// and again every 30 seconds so a reader can tell the stream is alive.
+    Watch,
+    Set {
+        mode: Mode,
+    },
     Cycle,
     Refresh,
     Reconnect,
@@ -42,6 +47,8 @@ pub enum State {
     /// The control channel could not be opened, typically because another app
     /// or device holds it. Not retried automatically.
     Unavailable,
+    /// The daemon is not running. Only reported by the CLI.
+    NoDaemon,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -93,11 +100,59 @@ pub struct Reply {
     pub status: Status,
 }
 
+impl Status {
+    pub fn no_daemon(message: String) -> Self {
+        Status {
+            state: State::NoDaemon,
+            message: Some(message),
+            ..Status::default()
+        }
+    }
+}
+
 pub fn socket_path() -> PathBuf {
     let base = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
     base.join("moonmode.sock")
+}
+
+/// Prints the daemon's status as JSON lines until stdout closes. While the
+/// daemon is not running it prints a `no_daemon` status and retries, so a
+/// long-lived reader such as the Noctalia plugin survives daemon restarts.
+pub async fn watch() -> Result<()> {
+    use std::io::Write;
+    let mut stdout = std::io::stdout();
+    let mut last_down: Option<String> = None;
+    let mut down_since_print = Duration::ZERO;
+    loop {
+        if let Ok(stream) = UnixStream::connect(socket_path()).await {
+            last_down = None;
+            let (read, mut write) = stream.into_split();
+            write.write_all(b"{\"cmd\":\"watch\"}\n").await?;
+            let mut lines = BufReader::new(read).lines();
+            while let Ok(Some(line)) = lines.next_line().await {
+                writeln!(stdout, "{line}")?;
+                stdout.flush()?;
+            }
+        }
+        let message = format!(
+            "daemon not running (no socket at {})",
+            socket_path().display()
+        );
+        if last_down.as_ref() != Some(&message) || down_since_print >= Duration::from_secs(30) {
+            writeln!(
+                stdout,
+                "{}",
+                serde_json::to_string(&Status::no_daemon(message.clone()))?
+            )?;
+            stdout.flush()?;
+            last_down = Some(message);
+            down_since_print = Duration::ZERO;
+        }
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        down_since_print += Duration::from_secs(2);
+    }
 }
 
 /// Sends one request to the running daemon.

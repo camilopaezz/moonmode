@@ -1,0 +1,70 @@
+{
+  "battery": {
+    "left": "Left",
+    "left-short": "L {value}%",
+    "percent": "{value}%",
+    "right": "Right",
+    "right-short": "R {value}%",
+    "unknown": "In case"
+  },
+  "error": {
+    "failed": "The command failed.",
+    "not-installed": "The moonmode command was not found. Install it, or set its path in the plugin settings."
+  },
+  "hint": {
+    "idle": "Choose a mode to open the control channel.",
+    "no_adapter": "Bluetooth is off.",
+    "no_daemon": "The MoonMode daemon is not running. Start the moonmode user service.",
+    "no_device": "No paired Space Travel 2 was found.",
+    "not_installed": "The moonmode command was not found. Install it, or set its path in the plugin settings.",
+    "offline": "Connect the earbuds to this computer to change their mode.",
+    "starting": "Waiting for the MoonMode daemon…",
+    "unavailable": "Another app or device is using the control channel. Close it, then reconnect."
+  },
+  "mode": {
+    "anc": "ANC",
+    "off": "Off",
+    "transparency": "Transparency"
+  },
+  "panel": {
+    "disconnect": "Close the control channel",
+    "firmware": "Firmware {value}",
+    "reconnect": "Reconnect"
+  },
+  "settings": {
+    "hide_when_disconnected": {
+      "description": "Hide the widget while the earbuds are not connected to this computer",
+      "label": "Hide when disconnected"
+    },
+    "moonmode_bin": {
+      "description": "Path to the moonmode command. Leave empty to search PATH, ~/.local/bin and ~/.cargo/bin",
+      "label": "moonmode command"
+    },
+    "show_battery": {
+      "description": "Show the lower of the two earbud battery levels next to the icon",
+      "label": "Show battery"
+    },
+    "show_osd": {
+      "description": "Show an on-screen popup when the mode changes, including from the earbuds' touch controls",
+      "label": "Show mode changes"
+    }
+  },
+  "state": {
+    "connected": "Connected",
+    "connecting": "Connecting…",
+    "idle": "Connected for audio",
+    "no_adapter": "Bluetooth off",
+    "no_daemon": "Daemon not running",
+    "no_device": "Not paired",
+    "not_installed": "Not installed",
+    "offline": "Not connected",
+    "starting": "Starting…",
+    "unavailable": "Control channel in use"
+  },
+  "title": "MoonMode",
+  "tooltip": {
+    "battery": "Battery",
+    "hint": "Click to switch mode · right click for more",
+    "mode": "Mode"
+  }
+}

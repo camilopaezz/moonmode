@@ -48,6 +48,8 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Print the status as a JSON line on every change, until interrupted.
+    Watch,
     /// Set the mode: off, anc or transparency (tp).
     Set {
         #[arg(value_parser = parse_mode)]
@@ -105,6 +107,13 @@ async fn main() -> ExitCode {
                 }
             };
         }
+        Command::Watch => {
+            return match ipc::watch().await {
+                Ok(()) => ExitCode::SUCCESS,
+                // A closed stdout (the reader went away) ends the watch.
+                Err(_) => ExitCode::SUCCESS,
+            };
+        }
         Command::Status { json } => (Request::Status, json),
         Command::Set { mode, json } => (Request::Set { mode }, json),
         Command::Cycle { json } => (Request::Cycle, json),
@@ -131,8 +140,12 @@ async fn main() -> ExitCode {
         }
         Err(e) => {
             if json {
-                let reply = serde_json::json!({ "ok": false, "error": format!("{e:#}"), "status": { "state": "no_daemon" } });
-                println!("{reply}");
+                let reply = ipc::Reply {
+                    ok: false,
+                    error: Some(format!("{e:#}")),
+                    status: Status::no_daemon(format!("{e:#}")),
+                };
+                println!("{}", serde_json::to_string(&reply).unwrap());
             } else {
                 eprintln!("moonmode: {e:#}");
             }
@@ -158,6 +171,7 @@ fn describe(s: &Status) -> String {
             State::Connecting => "Connecting",
             State::Connected => "Connected",
             State::Unavailable => "Control channel in use",
+            State::NoDaemon => "Daemon not running",
         }
         .into(),
     );

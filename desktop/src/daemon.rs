@@ -937,6 +937,9 @@ async fn handle_client(
         BufReader::new(read.take(4096)).read_line(&mut line),
     )
     .await??;
+    if let Ok(Request::Watch) = serde_json::from_str::<Request>(&line) {
+        return stream_status(write, status).await;
+    }
     let reply = match serde_json::from_str::<Request>(&line) {
         Err(e) => Reply {
             ok: false,
@@ -956,7 +959,7 @@ async fn handle_client(
                 Request::Refresh => Cmd::Refresh(tx),
                 Request::Reconnect => Cmd::Reconnect(tx),
                 Request::Disconnect => Cmd::Disconnect(tx),
-                Request::Status => unreachable!(),
+                Request::Status | Request::Watch => unreachable!(),
             };
             cmds.send(cmd)
                 .await
@@ -989,6 +992,22 @@ async fn handle_client(
     out.push('\n');
     write.write_all(out.as_bytes()).await?;
     Ok(())
+}
+
+/// Writes the status now, on every change, and every 30 seconds, until the
+/// client goes away.
+async fn stream_status(
+    mut write: tokio::net::unix::OwnedWriteHalf,
+    mut status: watch::Receiver<Status>,
+) -> Result<()> {
+    loop {
+        let mut line = serde_json::to_string(&*status.borrow_and_update())?;
+        line.push('\n');
+        write.write_all(line.as_bytes()).await?;
+        if let Ok(Err(_)) = tokio::time::timeout(Duration::from_secs(30), status.changed()).await {
+            return Ok(());
+        }
+    }
 }
 
 fn unix_now() -> u64 {
