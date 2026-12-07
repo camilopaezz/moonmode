@@ -1,0 +1,11 @@
+[Unit]
+Description=MoonMode earbud control daemon
+Documentation=https://github.com/camilopaezz/moonmode/tree/main/desktop
+
+[Service]
+ExecStart=%h/.local/bin/moonmode daemon
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

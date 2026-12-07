@@ -3,6 +3,9 @@
 ANC mode control for SPACE TRAVEL 2 over GAIA V3. MoonMode talks to the earbuds
 over RFCOMM on their paired Classic Bluetooth link and uses BLE only as a fallback.
 
+For Linux, the [desktop daemon and CLI](desktop/README.md) use the same RFCOMM
+control channel through BlueZ.
+
 [Battery protocol research](docs/battery-protocol.md) records the official app's
 GAIA commands and device validation for battery readings.
 
