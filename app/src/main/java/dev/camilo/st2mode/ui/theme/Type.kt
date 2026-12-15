@@ -25,8 +25,9 @@ val MoonModeBrandStyle = TextStyle(
 )
 
 val MoonModeTypography = Typography(
-    displayLarge = defaults.displayLarge.copy(fontFamily = MoonModeFont),
-    displayMedium = defaults.displayMedium.copy(fontFamily = MoonModeFont),
+    // Headings are Medium weight throughout, including the display roles the app does not use yet.
+    displayLarge = defaults.displayLarge.copy(fontFamily = MoonModeFont, fontWeight = FontWeight.Medium),
+    displayMedium = defaults.displayMedium.copy(fontFamily = MoonModeFont, fontWeight = FontWeight.Medium),
     displaySmall = defaults.displaySmall.copy(
         fontFamily = MoonModeFont, fontWeight = FontWeight.Medium,
         fontSize = 36.sp, lineHeight = 42.sp, letterSpacing = (-0.8).sp,
