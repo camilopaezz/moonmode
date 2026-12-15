@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -122,6 +123,15 @@ val GlassSourceKey = SemanticsPropertyKey<Unit>("GlassSource")
  * The scaffold combines it with the API level into its backdrop's single `blurEnabled`.
  */
 val LocalGlassBlurAllowed = staticCompositionLocalOf { true }
+
+/** Test tags of every floating control, for the glass effect test. */
+object ControlTags {
+    const val HeaderBrand = "header-brand"
+    const val HeaderSettings = "header-settings"
+    const val HeaderBack = "header-back"
+    const val HeaderTitle = "header-title"
+    const val ModeDock = "mode-dock"
+}
 
 private val LocalBackdrop = compositionLocalOf<HazeState?> { null }
 private val LocalFloatingInsets = compositionLocalOf<WindowInsets> { WindowInsets(0, 0, 0, 0) }
@@ -297,12 +307,12 @@ internal fun FloatingScreenHeader(title: String, backLabel: String, onBack: () -
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(FloatingHeaderGap),
     ) {
-        GlassSurface {
+        GlassSurface(Modifier.testTag(ControlTags.HeaderBack)) {
             IconButton(onClick = onBack, modifier = Modifier.size(FloatingHeaderHeight)) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, backLabel)
             }
         }
-        GlassSurface(Modifier.weight(1f, fill = false)) {
+        GlassSurface(Modifier.weight(1f, fill = false).testTag(ControlTags.HeaderTitle)) {
             Box(
                 Modifier.heightIn(min = FloatingHeaderHeight).padding(horizontal = 16.dp, vertical = 12.dp),
                 contentAlignment = Alignment.CenterStart,

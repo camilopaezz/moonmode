@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.camilo.st2mode.R
@@ -63,6 +64,9 @@ import dev.camilo.st2mode.ui.common.SegmentGap
 import dev.camilo.st2mode.ui.common.SegmentGroupGap
 import dev.camilo.st2mode.ui.common.SegmentedGroup
 import dev.camilo.st2mode.ui.common.SegmentedRow
+
+/** The scrolling settings list, for tests. */
+const val SettingsListTag = "settings-list"
 
 @Composable
 fun SettingsScreen(
@@ -84,7 +88,7 @@ fun SettingsScreen(
         topEdgeVisible = { list.canScrollBackward },
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().testTag(SettingsListTag),
             state = list,
             contentPadding = PaddingValues(
                 start = ScreenGutter, end = ScreenGutter,
