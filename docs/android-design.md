@@ -62,7 +62,7 @@ The adaptive icon shows the two layers. The background layer is the content: a n
 
 ## Review
 
-Debug builds include `SampleActivity`, which renders labelled sample states without Bluetooth:
+Debug and preview builds include `SampleActivity` (`app/src/review`), which renders labelled sample states without Bluetooth:
 
 ```sh
 adb shell am start -n dev.camilo.st2mode/.SampleActivity \
