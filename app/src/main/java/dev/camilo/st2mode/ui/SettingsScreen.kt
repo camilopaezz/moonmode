@@ -19,6 +19,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.BlurOff
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.DarkMode
@@ -148,9 +149,13 @@ fun SettingsScreen(
             item { Spacer(Modifier.height(SegmentGroupGap)) }
             item {
                 SegmentedGroup {
-                    ToggleRow(0, 1, Icons.Rounded.Palette, R.string.wallpaper_colors,
+                    ToggleRow(0, 2, Icons.Rounded.Palette, R.string.wallpaper_colors,
                         R.string.wallpaper_colors_summary, preferences.wallpaperColors) {
                         onUpdate(preferences.copy(wallpaperColors = it))
+                    }
+                    ToggleRow(1, 2, Icons.Rounded.BlurOff, R.string.reduce_transparency,
+                        R.string.reduce_transparency_summary, preferences.reduceTransparency) {
+                        onUpdate(preferences.copy(reduceTransparency = it))
                     }
                 }
             }

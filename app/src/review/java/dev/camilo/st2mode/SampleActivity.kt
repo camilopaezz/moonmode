@@ -25,6 +25,8 @@ import dev.camilo.st2mode.widget.St2ModeWidget
  * `moonmode-sample://sample?screen=home&state=connected&theme=dark`. Add `widget=off|anc|transparency`
  * to seed the widget's last-known mode for review. Add `battery=82,64` for a live reading
  * (`-` marks an unknown bud), `battery=82,64,cached` for a saved one, or `battery=unavailable`.
+ * Add `blur=off` to draw every control solid, as with Reduce transparency (the blur-off build
+ * in frame measurements).
  */
 class SampleActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,7 +48,9 @@ class SampleActivity : ComponentActivity() {
         }
         setContent {
             var state by remember { mutableStateOf(initial) }
-            var preferences by remember { mutableStateOf(SettingsPreferences(theme = theme)) }
+            var preferences by remember {
+                mutableStateOf(SettingsPreferences(theme = theme, reduceTransparency = extra("blur") == "off"))
+            }
             St2ModeTheme(preferences) {
                 if (screen == "settings") {
                     SettingsScreen(state, preferences, hasPermissions = true, onBack = ::finish,
