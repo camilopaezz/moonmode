@@ -1,0 +1,103 @@
+--------- beginning of main
+2026-11-30 21:19:00.898 -0500  7646  7844 I st2-discovery: BEGIN discover
+2026-11-30 21:19:01.703 -0500  7646  7844 I st2-discovery: CONNECTED in 802 ms
+2026-11-30 21:19:01.706 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 00 01 [supported features]
+2026-11-30 21:19:01.988 -0500  7646  7849 I st2-discovery: RX wire FF 04 00 15 00 1D 01 01 00 05 01 01 01 00 02 08 01 0F 01 10 01 14 01 15 01 0D 01 0E 01
+2026-11-30 21:19:01.989 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 00 00 [GAIA version]
+2026-11-30 21:19:02.079 -0500  7646  7849 I st2-discovery: RX wire FF 04 00 02 00 1D 01 00 03 01
+2026-11-30 21:19:02.080 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 00 05 [application version]
+2026-11-30 21:19:02.168 -0500  7646  7849 I st2-discovery: RX wire FF 04 00 05 00 1D 01 05 31 2E 36 2E 30
+2026-11-30 21:19:02.169 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 00 04 [variant name]
+2026-11-30 21:19:02.262 -0500  7646  7849 I st2-discovery: RX wire FF 04 00 0E 00 1D 01 04 53 70 61 63 65 20 54 72 61 76 65 6C 20 32
+2026-11-30 21:19:02.264 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 00 03 [serial number]
+2026-11-30 21:19:02.378 -0500  7646  7849 I st2-discovery: RX wire FF 04 00 10 00 1D 01 03 41 42 43 44 45 46 30 31 32 33 34 35 36 37 38 39
+2026-11-30 21:19:02.379 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 00 14 [left earbud serial]
+2026-11-30 21:19:04.380 -0500  7646  7844 I st2-discovery: TIMEOUT left earbud serial
+2026-11-30 21:19:04.382 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 00 15 [right earbud serial]
+2026-11-30 21:19:06.383 -0500  7646  7844 I st2-discovery: TIMEOUT right earbud serial
+2026-11-30 21:19:06.384 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 01 00 1D 00 0C 07 [protocol version selector]
+2026-11-30 21:19:08.384 -0500  7646  7844 I st2-discovery: TIMEOUT protocol version selector
+2026-11-30 21:19:08.388 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 10 00 [audio-curation feature state]
+2026-11-30 21:19:10.388 -0500  7646  7844 I st2-discovery: TIMEOUT audio-curation feature state
+2026-11-30 21:19:10.389 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 10 02 [mode count]
+2026-11-30 21:19:10.447 -0500  7646  7849 I st2-discovery: RX wire FF 04 00 04 00 1D 11 02 03 36 01 00
+2026-11-30 21:19:10.448 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 10 03 [current mode]
+2026-11-30 21:19:10.507 -0500  7646  7849 I st2-discovery: RX wire FF 04 00 04 00 1D 11 03 00 01 00 00
+2026-11-30 21:19:10.508 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 10 07 [toggle count]
+2026-11-30 21:19:12.508 -0500  7646  7844 I st2-discovery: TIMEOUT toggle count
+2026-11-30 21:19:12.509 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 10 08 [toggle configuration]
+2026-11-30 21:19:14.512 -0500  7646  7844 I st2-discovery: TIMEOUT toggle configuration
+2026-11-30 21:19:14.513 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 10 0A [scenario configuration]
+2026-11-30 21:19:16.514 -0500  7646  7844 I st2-discovery: TIMEOUT scenario configuration
+2026-11-30 21:19:16.515 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 10 29 [current ANC switch configuration]
+2026-11-30 21:19:16.582 -0500  7646  7849 I st2-discovery: RX wire FF 04 00 05 00 1D 11 29 01 01 01 01 00
+2026-11-30 21:19:16.583 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 00 00 1D 1A 00 [supported batteries]
+2026-11-30 21:19:16.676 -0500  7646  7849 I st2-discovery: RX wire FF 04 00 02 00 1D 1B 00 01 02
+2026-11-30 21:19:16.679 -0500  7646  7844 I st2-discovery: TX wire FF 01 00 02 00 1D 1A 01 01 02 [advertised battery levels]
+2026-11-30 21:19:16.818 -0500  7646  7849 I st2-discovery: RX wire FF 04 00 04 00 1D 1B 01 01 00 02 5A
+2026-11-30 21:19:16.820 -0500  7646  7849 I st2-discovery: Reader ended: bt socket closed, read return: -1
+2026-11-30 21:19:16.821 -0500  7646  7844 I st2-discovery: SOCKET CLOSED
+2026-11-30 21:19:16.821 -0500  7646  7844 I st2-discovery: END discover
+2026-11-30 21:19:16.951 -0500  7646  7930 I st2-discovery: BEGIN events-touch
+2026-11-30 21:19:17.331 -0500  7646  7930 I st2-discovery: CONNECTED in 380 ms
+2026-11-30 21:19:17.332 -0500  7646  7930 I st2-discovery: TX wire FF 01 00 00 00 1D 10 03 [starting mode]
+2026-11-30 21:19:17.518 -0500  7646  7932 I st2-discovery: RX wire FF 04 00 04 00 1D 11 03 01 01 00 00
+2026-11-30 21:19:17.519 -0500  7646  7930 I st2-discovery: TX wire FF 01 00 02 00 1D 1A 01 01 02 [baseline battery levels]
+2026-11-30 21:19:17.580 -0500  7646  7932 I st2-discovery: RX wire FF 04 00 04 00 1D 1B 01 01 00 02 5A
+2026-11-30 21:19:17.581 -0500  7646  7930 I st2-discovery: TX wire FF 01 00 01 00 1D 00 07 08 [register feature 08]
+2026-11-30 21:19:17.644 -0500  7646  7932 I st2-discovery: RX wire FF 04 00 00 00 1D 01 07
+2026-11-30 21:19:17.645 -0500  7646  7930 I st2-discovery: TX wire FF 01 00 01 00 1D 00 07 0D [register feature 0D]
+2026-11-30 21:19:17.707 -0500  7646  7932 I st2-discovery: RX wire FF 04 00 00 00 1D 01 07
+2026-11-30 21:19:17.708 -0500  7646  7930 I st2-discovery: SET OBSERVATION BEGIN
+2026-11-30 21:19:17.709 -0500  7646  7930 I st2-discovery: TX wire FF 01 00 01 00 1D 10 04 01 [SET Off]
+2026-11-30 21:19:22.710 -0500  7646  7930 I st2-discovery: SET OBSERVATION END
+2026-11-30 21:19:22.711 -0500  7646  7930 I st2-discovery: TX wire FF 01 00 00 00 1D 10 03 [mode after known SET]
+2026-11-30 21:19:22.917 -0500  7646  7932 I st2-discovery: RX wire FF 04 00 04 00 1D 11 03 00 01 00 00
+2026-11-30 21:19:22.917 -0500  7646  7930 I st2-discovery: TOUCH OBSERVATION BEGIN durationMs=60000
+2026-11-30 21:20:22.918 -0500  7646  7930 I st2-discovery: TOUCH OBSERVATION END
+2026-11-30 21:20:25.419 -0500  7646  7930 I st2-discovery: TX wire FF 01 00 00 00 1D 10 03 [mode after touch window]
+2026-11-30 21:20:25.818 -0500  7646  7932 I st2-discovery: RX wire FF 04 00 04 00 1D 11 03 01 01 00 00
+2026-11-30 21:20:25.819 -0500  7646  7930 I st2-discovery: TX wire FF 01 00 02 00 1D 1A 01 01 02 [final battery levels]
+2026-11-30 21:20:25.917 -0500  7646  7932 I st2-discovery: RX wire FF 04 00 04 00 1D 1B 01 01 00 02 50
+2026-11-30 21:20:25.918 -0500  7646  7930 I st2-discovery: TX wire FF 01 00 01 00 1D 00 08 08 [cancel feature 08]
+2026-11-30 21:20:27.918 -0500  7646  7930 I st2-discovery: TIMEOUT cancel feature 08
+2026-11-30 21:20:27.919 -0500  7646  7930 I st2-discovery: TX wire FF 01 00 01 00 1D 00 08 0D [cancel feature 0D]
+2026-11-30 21:20:29.920 -0500  7646  7930 I st2-discovery: TIMEOUT cancel feature 0D
+2026-11-30 21:20:29.921 -0500  7646  7930 I st2-discovery: TX wire FF 01 00 01 00 1D 10 04 02 [SET ANC]
+2026-11-30 21:20:32.923 -0500  7646  7930 I st2-discovery: TX wire FF 01 00 00 00 1D 10 03 [restoration check]
+2026-11-30 21:20:32.988 -0500  7646  7932 I st2-discovery: RX wire FF 04 00 04 00 1D 11 03 01 01 00 00
+2026-11-30 21:20:32.989 -0500  7646  7930 I st2-discovery: RESTORED ANC
+2026-11-30 21:20:32.990 -0500  7646  7930 I st2-discovery: SOCKET CLOSED
+2026-11-30 21:20:32.990 -0500  7646  7930 I st2-discovery: END events-touch
+2026-11-30 21:20:32.991 -0500  7646  7932 I st2-discovery: Reader ended: bt socket closed, read return: -1
+2026-11-30 21:20:36.102 -0500  7646  8154 I st2-discovery: BEGIN wind
+2026-11-30 21:20:36.359 -0500  7646  8154 I st2-discovery: CONNECTED in 257 ms
+2026-11-30 21:20:36.359 -0500  7646  8154 I st2-discovery: TX wire FF 01 00 00 00 1D 10 03 [starting mode]
+2026-11-30 21:20:36.522 -0500  7646  8156 I st2-discovery: RX wire FF 04 00 04 00 1D 11 03 01 01 00 00
+2026-11-30 21:20:36.523 -0500  7646  8154 I st2-discovery: TX wire FF 01 00 01 00 1D 10 04 03 [SET Wind]
+2026-11-30 21:20:39.525 -0500  7646  8154 I st2-discovery: TX wire FF 01 00 00 00 1D 10 03 [mode after Wind SET]
+2026-11-30 21:20:39.588 -0500  7646  8156 I st2-discovery: RX wire FF 04 00 04 00 1D 11 03 01 01 00 00
+2026-11-30 21:20:39.590 -0500  7646  8154 I st2-discovery: TX wire FF 01 00 01 00 1D 10 04 01 [SET Off]
+2026-11-30 21:20:42.592 -0500  7646  8154 I st2-discovery: TX wire FF 01 00 00 00 1D 10 03 [second reference mode]
+2026-11-30 21:20:42.638 -0500  7646  8156 I st2-discovery: RX wire FF 04 00 04 00 1D 11 03 00 01 00 00
+2026-11-30 21:20:42.639 -0500  7646  8154 I st2-discovery: TX wire FF 01 00 01 00 1D 10 04 03 [SET Wind]
+2026-11-30 21:20:45.641 -0500  7646  8154 I st2-discovery: TX wire FF 01 00 00 00 1D 10 03 [mode after Wind SET from second reference]
+2026-11-30 21:20:45.700 -0500  7646  8156 I st2-discovery: RX wire FF 04 00 04 00 1D 11 03 00 01 00 00
+2026-11-30 21:20:45.702 -0500  7646  8154 I st2-discovery: TX wire FF 01 00 01 00 1D 10 04 02 [SET ANC]
+2026-11-30 21:20:48.704 -0500  7646  8154 I st2-discovery: TX wire FF 01 00 00 00 1D 10 03 [restoration check]
+2026-11-30 21:20:48.754 -0500  7646  8156 I st2-discovery: RX wire FF 04 00 04 00 1D 11 03 01 01 00 00
+2026-11-30 21:20:48.755 -0500  7646  8154 I st2-discovery: RESTORED ANC
+2026-11-30 21:20:48.756 -0500  7646  8154 I st2-discovery: SOCKET CLOSED
+2026-11-30 21:20:48.756 -0500  7646  8154 I st2-discovery: END wind
+2026-11-30 21:20:48.756 -0500  7646  8156 I st2-discovery: Reader ended: bt socket closed, read return: -1
+2026-11-30 21:22:34.168 -0500  8394  8660 I st2-discovery: BEGIN restore
+2026-11-30 21:22:34.489 -0500  8394  8660 I st2-discovery: CONNECTED in 316 ms
+2026-11-30 21:22:34.491 -0500  8394  8660 I st2-discovery: TX wire FF 01 00 00 00 1D 10 03 [starting mode]
+2026-11-30 21:22:34.645 -0500  8394  8701 I st2-discovery: RX wire FF 04 00 04 00 1D 11 03 01 01 00 00
+2026-11-30 21:22:34.647 -0500  8394  8660 I st2-discovery: TX wire FF 01 00 01 00 1D 10 04 01 [SET Off]
+2026-11-30 21:22:37.649 -0500  8394  8660 I st2-discovery: TX wire FF 01 00 00 00 1D 10 03 [restoration check]
+2026-11-30 21:22:37.714 -0500  8394  8701 I st2-discovery: RX wire FF 04 00 04 00 1D 11 03 00 01 00 00
+2026-11-30 21:22:37.714 -0500  8394  8660 I st2-discovery: RESTORED Off
+2026-11-30 21:22:37.717 -0500  8394  8660 I st2-discovery: SOCKET CLOSED
+2026-11-30 21:22:37.717 -0500  8394  8701 I st2-discovery: Reader ended: bt socket closed, read return: -1
+2026-11-30 21:22:37.717 -0500  8394  8660 I st2-discovery: END restore

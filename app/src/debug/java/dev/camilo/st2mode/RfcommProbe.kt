@@ -21,7 +21,7 @@ import java.io.IOException
 
 /**
  * Debug-only RFCOMM session probe. It reads mode and battery, can register GAIA
- * notifications, and never sends a SET.
+ * notifications, and sends ANC SETs only in the fixed discovery plans below.
  *
  * adb shell am start -n dev.camilo.st2mode/.RfcommProbeActivity \
  *   --es plan "poll:600:2000" [--es address AA:BB:..]
@@ -32,6 +32,13 @@ import java.io.IOException
  * - get                          one GET mode and one battery read
  * - sub                          register audio-curation (08) and battery (0D) events
  * - listen:<seconds>             no requests; log unsolicited packets
+ *
+ * Fixed, bounded discovery plans (run on their own) log under `st2-discovery`:
+ * - discover                     BASIC, audio-curation, and battery GETs
+ * - events                       subscribe, make a known mode change, and cancel
+ * - events-touch                 also listen for a physical mode change for 60 s
+ * - wind                         try Wind and read back the mode
+ * - restore --es mode Off        verify a previously captured Off, Anc, or Transparency mode
  *
  * Every TX/RX frame and the socket's end are logged under the `st2-probe` tag.
  */
@@ -78,18 +85,24 @@ class RfcommProbeService : Service() {
             return START_NOT_STICKY
         }
         val plan = intent?.getStringExtra("plan") ?: "get"
+        val mode = intent?.getStringExtra("mode")
         val address = intent?.getStringExtra("address") ?: St2SelectionStore(this).loadSelectedAddress()
             ?: bondedSpaceTravel()
-        worker = Thread({ run(address, plan) }, "st2-probe").apply { start() }
+        worker = Thread({ run(address, plan, mode) }, "st2-probe").apply { start() }
         return START_NOT_STICKY
     }
 
     @SuppressLint("MissingPermission")
-    private fun run(address: String?, plan: String) {
+    private fun run(address: String?, plan: String, mode: String?) {
         try {
             if (address == null) { log("no address"); return }
             val adapter = getSystemService(BluetoothManager::class.java).adapter
             val device = adapter.getRemoteDevice(address)
+            val discovery = RfcommDiscoveryPlan.entries.firstOrNull { it.argument == plan }
+            if (discovery != null) {
+                RfcommDiscoveryProbe(device).run(discovery, mode)
+                return
+            }
             log("plan=$plan")
             val start = SystemClock.elapsedRealtime()
             val s = device.createRfcommSocketToServiceRecord(GaiaClassic.SPP_UUID)

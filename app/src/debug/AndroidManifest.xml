@@ -13,7 +13,7 @@
                 <data android:scheme="moonmode-sample" />
             </intent-filter>
         </activity>
-        <!-- Debug-only RFCOMM session probe; reads and registrations only, never SET. -->
+        <!-- Debug-only RFCOMM probe. Fixed discovery plans can change and restore ANC mode. -->
         <activity
             android:name=".RfcommProbeActivity"
             android:exported="true"

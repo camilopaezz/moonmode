@@ -5,7 +5,10 @@ Qualcomm SDK, decompiled locally from the APK identified in
 [battery-protocol.md](battery-protocol.md). No device commands were sent during
 the initial research. SDK support is confirmed. Live tests on 2026-10-02
 received successful subscription responses but no unsolicited notifications;
-details and limitations are recorded below.
+details and limitations are recorded below. The
+[2026-11-30 Xiaomi live probe over RFCOMM](feature-discovery.md#xiaomi-live-probe-over-rfcomm-2026-11-30)
+also received successful registration replies and observed changes through mode
+and battery reads, with no unsolicited frames during either observation window.
 
 ## Registration and transport
 
