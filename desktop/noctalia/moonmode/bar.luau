@@ -1,8 +1,8 @@
 --!nonstrict
--- The [[widget]] entry: a glyph for the current mode, optionally with the
--- lower battery level. Left click cycles Off → ANC → Transparency; right
--- click opens the panel. When no mode command can work, left click opens the
--- panel too, which explains why.
+-- The [[widget]] entry: a glyph for the current mode and the battery level.
+-- One click cycles Off → ANC → Transparency and the other opens the panel;
+-- the `left_click` setting picks which is which. When no mode command can
+-- work, cycling opens the panel instead, which explains why.
 
 local common = require("./common.luau")
 
@@ -19,6 +19,43 @@ local function look(state, mode)
   return "headphones-off", "on_surface_variant"
 end
 
+local function cycle()
+  if common.canCommand(status) then
+    common.send("cycle")
+  else
+    noctalia.togglePanel(common.PANEL_ID)
+  end
+end
+
+local function togglePanel()
+  noctalia.togglePanel(common.PANEL_ID)
+end
+
+local function panelOnLeft()
+  return noctalia.getConfig("left_click") == "panel"
+end
+
+-- Readings are kept for a day, so only show them while the earbuds are here.
+local PRESENT = { connected = true, connecting = true, idle = true, unavailable = true }
+local LOW = 15
+
+-- "80%", or "L80 R70" with the `both` setting; "" when hidden or unknown.
+local function batteryText(state)
+  local style = noctalia.getConfig("battery") or "lowest"
+  local b = status and status.battery
+  if style == "off" or not b or not PRESENT[state] or barWidget.isVertical() then
+    return "", false
+  end
+  local lowest = common.lowestBattery(status)
+  if not lowest then
+    return "", false
+  end
+  if style == "both" and b.left and b.right then
+    return noctalia.tr("battery.both-short", { left = b.left, right = b.right }), lowest <= LOW
+  end
+  return noctalia.tr("battery.percent", { value = lowest }), lowest <= LOW
+end
+
 local function render()
   local state = common.stateOf(status)
   local hidden = noctalia.getConfig("hide_when_disconnected") == true and state ~= "connected"
@@ -32,13 +69,9 @@ local function render()
   barWidget.setGlyph(glyph)
   barWidget.setGlyphColor(color)
 
-  local level = common.lowestBattery(status)
-  if noctalia.getConfig("show_battery") == true and level and not barWidget.isVertical() then
-    barWidget.setText(noctalia.tr("battery.percent", { value = level }))
-    barWidget.setColor(level <= 15 and "error" or "on_surface")
-  else
-    barWidget.setText("")
-  end
+  local text, low = batteryText(state)
+  barWidget.setText(text)
+  barWidget.setColor(low and "error" or "on_surface")
 
   local rows = {
     { key = common.deviceName(status), value = noctalia.tr(`state.{state}`) },
@@ -51,7 +84,8 @@ local function render()
     table.insert(rows, { key = noctalia.tr("tooltip.battery"), value = battery })
   end
   if common.canCommand(status) then
-    table.insert(rows, { key = noctalia.tr("tooltip.hint"), value = "" })
+    local hint = panelOnLeft() and "tooltip.hint-panel" or "tooltip.hint"
+    table.insert(rows, { key = noctalia.tr(hint), value = "" })
   end
   barWidget.setTooltip(rows)
 end
@@ -62,15 +96,11 @@ common.watch(function(s)
 end)
 
 function onClick()
-  if common.canCommand(status) then
-    common.send("cycle")
-  else
-    noctalia.togglePanel(common.PANEL_ID)
-  end
+  if panelOnLeft() then togglePanel() else cycle() end
 end
 
 function onRightClick()
-  noctalia.togglePanel(common.PANEL_ID)
+  if panelOnLeft() then cycle() else togglePanel() end
 end
 
 render()

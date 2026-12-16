@@ -16,6 +16,8 @@ local lastCommand = 0
 local streaming = false
 local lastLineAt = 0
 local streamBin = nil
+-- Streams cannot be stopped from Luau; lines from a replaced one are ignored.
+local streamGeneration = 0
 local lastState = nil
 local lastMode = nil
 local running = 0
@@ -72,21 +74,26 @@ local function accept(status)
   publish(status)
 end
 
-local function onLine(line)
-  lastLineAt = noctalia.nowMs()
-  accept(noctalia.json.decode(line))
-end
 
 local function startStream()
   local bin = binary()
   if not bin then
     streaming = false
+    streamGeneration += 1
     publish({ state = "not_installed", message = noctalia.tr("error.not-installed") })
     return
   end
   lastLineAt = noctalia.nowMs()
   streamBin = bin
-  streaming = noctalia.runStream(`exec {shq(bin)} watch`, onLine)
+  streamGeneration += 1
+  local generation = streamGeneration
+  streaming = noctalia.runStream(`exec {shq(bin)} watch`, function(line)
+    if generation ~= streamGeneration then
+      return
+    end
+    lastLineAt = noctalia.nowMs()
+    accept(noctalia.json.decode(line))
+  end)
   if not streaming then
     publish({ state = "not_installed", message = noctalia.tr("error.not-installed") })
   end

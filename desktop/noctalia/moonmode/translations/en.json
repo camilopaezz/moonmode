@@ -1,5 +1,6 @@
 {
   "battery": {
+    "both-short": "L{left} R{right}",
     "left": "Left",
     "left-short": "L {value}%",
     "percent": "{value}%",
@@ -32,17 +33,30 @@
     "reconnect": "Reconnect"
   },
   "settings": {
+    "battery": {
+      "description": "Battery shown next to the icon while the earbuds are connected",
+      "label": "Battery",
+      "options": {
+        "both": "Both buds",
+        "lowest": "Lower of the two buds",
+        "off": "Hidden"
+      }
+    },
     "hide_when_disconnected": {
       "description": "Hide the widget while the earbuds are not connected to this computer",
       "label": "Hide when disconnected"
     },
+    "left_click": {
+      "description": "What a left click does; right click does the other",
+      "label": "Left click",
+      "options": {
+        "cycle": "Switch mode",
+        "panel": "Open the panel"
+      }
+    },
     "moonmode_bin": {
       "description": "Path to the moonmode command. Leave empty to search PATH, ~/.local/bin and ~/.cargo/bin",
       "label": "moonmode command"
-    },
-    "show_battery": {
-      "description": "Show the lower of the two earbud battery levels next to the icon",
-      "label": "Show battery"
     },
     "show_osd": {
       "description": "Show an on-screen popup when the mode changes, including from the earbuds' touch controls",
@@ -65,6 +79,7 @@
   "tooltip": {
     "battery": "Battery",
     "hint": "Click to switch mode · right click for more",
+    "hint-panel": "Click for more · right click to switch mode",
     "mode": "Mode"
   }
 }

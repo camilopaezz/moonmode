@@ -35,9 +35,11 @@ reload on save; manifest edits (`plugin.toml`, such as the panel size) need
 
 - **Bar widget:** the glyph shows the mode: headphones for Off, a crossed ear for
   ANC, an ear for Transparency, and crossed headphones when the earbuds cannot be
-  controlled (red when something needs attention). Left click cycles
-  Off → ANC → Transparency; right click opens the panel. The tooltip lists the
-  connection, mode and battery.
+  controlled (red when something needs attention). Next to it is the lower of the
+  two battery levels (red at 15% or below), shown while the earbuds are connected.
+  Left click cycles Off → ANC → Transparency and right click opens the panel; the
+  `left_click` setting swaps them. The tooltip lists the connection, mode and
+  battery.
 - **Panel:** the three modes as buttons, battery per bud, firmware, and buttons to
   close or reopen the control channel. Opening it reads mode and battery right away.
   When the modes cannot be changed it says why.
@@ -67,7 +69,8 @@ For a Hyprland keybind, `moonmode cycle` works directly too.
 | --- | --- | --- | --- |
 | `show_osd` | Plugin | `true` | Show a popup when the mode changes |
 | `moonmode_bin` | Plugin (advanced) | empty | Path to `moonmode` when it is not found automatically |
-| `show_battery` | Widget | `false` | Show the lower battery level next to the glyph |
+| `battery` | Widget | `lowest` | Battery next to the glyph: `lowest` (`80%`), `both` (`L80 R70`) or `off` |
+| `left_click` | Widget | `cycle` | `cycle` switches mode on left click and opens the panel on right click; `panel` swaps them |
 | `hide_when_disconnected` | Widget | `false` | Hide the widget unless the earbuds are connected |
 
 ## How it works

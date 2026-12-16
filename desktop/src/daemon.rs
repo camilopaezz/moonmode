@@ -386,23 +386,19 @@ impl Worker {
                     d.name().await.ok().flatten().unwrap_or_default(),
                     d.address()
                 );
-                if let Ok(events) = d.events().await {
-                    let (tx, addr) = (self.ev_tx.clone(), d.address());
-                    self.device_events = Some(tokio::spawn(async move {
-                        futures::pin_mut!(events);
-                        while let Some(DeviceEvent::PropertyChanged(p)) = events.next().await {
-                            if let DeviceProperty::Connected(c) = p
-                                && tx.send(Event::DeviceConnected(addr, c)).is_err()
-                            {
-                                return;
-                            }
-                        }
-                    }));
-                }
+                self.device_events = Some(tokio::spawn(forward_connection(
+                    d.clone(),
+                    self.ev_tx.clone(),
+                )));
             }
+            self.audio_connected = false;
         }
-        self.audio_connected = match &device {
-            Some(d) => d.is_connected().await.unwrap_or(false),
+        let connected = match &device {
+            // A failed read keeps what is known; device events correct it.
+            Some(d) => d
+                .is_connected()
+                .await
+                .unwrap_or(same && self.audio_connected),
             None => false,
         };
         self.status.device = match &device {
@@ -422,6 +418,36 @@ impl Worker {
             self.status.battery = None;
         }
         self.device = device;
+        self.on_audio(connected).await;
+    }
+
+    /// The earbuds connected or disconnected for audio. Several sources report
+    /// the same change, so repeats are ignored.
+    async fn on_audio(&mut self, connected: bool) {
+        if connected == self.audio_connected {
+            return;
+        }
+        info!(
+            "earbuds {}",
+            if connected {
+                "connected"
+            } else {
+                "disconnected"
+            }
+        );
+        self.audio_connected = connected;
+        self.status.message = None;
+        if connected {
+            if self.status.state == State::Unavailable {
+                self.status.state = State::Idle;
+            }
+            if self.opts.auto_connect && self.link.is_none() {
+                self.connect_at = Some(self.now() + AUTO_CONNECT_DELAY_MS);
+            }
+        } else {
+            self.connect_at = None;
+            self.drop_link(None).await;
+        }
     }
 
     // ---- Events and commands ----------------------------------------------
@@ -430,29 +456,8 @@ impl Worker {
         match ev {
             Event::AdapterChanged => self.resolve().await,
             Event::DeviceConnected(addr, connected) => {
-                if self.device.as_ref().map(Device::address) != Some(addr) {
-                    return;
-                }
-                info!(
-                    "earbuds {}",
-                    if connected {
-                        "connected"
-                    } else {
-                        "disconnected"
-                    }
-                );
-                self.audio_connected = connected;
-                self.status.message = None;
-                if connected {
-                    if self.status.state == State::Unavailable {
-                        self.status.state = State::Idle;
-                    }
-                    if self.opts.auto_connect && self.link.is_none() {
-                        self.connect_at = Some(self.now() + AUTO_CONNECT_DELAY_MS);
-                    }
-                } else {
-                    self.connect_at = None;
-                    self.drop_link(None).await;
+                if self.device.as_ref().map(Device::address) == Some(addr) {
+                    self.on_audio(connected).await;
                 }
             }
             Event::Packet(id, packet) if self.link.as_ref().is_some_and(|l| l.id == id) => {
@@ -630,10 +635,6 @@ impl Worker {
         self.status.state = State::Connected;
         self.tracker.reset();
         self.timeouts = 0;
-        // Commands that arrived during the connect go first.
-        while let Ok(cmd) = self.cmd_rx.try_recv() {
-            Box::pin(self.on_cmd(cmd)).await;
-        }
         self.queue.push_back(Op::new(OpKind::Get));
         self.queue.push_back(Op::new(OpKind::Battery));
         self.queue.push_back(Op::new(OpKind::AppVersion));
@@ -833,6 +834,42 @@ impl Worker {
     }
 }
 
+/// Forwards the device's Connected property to the worker.
+///
+/// bluer ends a device's event stream when BlueZ removes *any* interface from
+/// the device object, and BlueZ removes Battery1 and MediaControl1 when the
+/// earbuds disconnect. So the stream is reopened whenever it ends, and the
+/// current value is reported after each (re)subscription in case a change
+/// happened in between.
+async fn forward_connection(device: Device, tx: mpsc::UnboundedSender<Event>) {
+    let addr = device.address();
+    loop {
+        match device.events().await {
+            Ok(events) => {
+                if let Ok(c) = device.is_connected().await
+                    && tx.send(Event::DeviceConnected(addr, c)).is_err()
+                {
+                    return;
+                }
+                futures::pin_mut!(events);
+                while let Some(DeviceEvent::PropertyChanged(p)) = events.next().await {
+                    if let DeviceProperty::Connected(c) = p
+                        && tx.send(Event::DeviceConnected(addr, c)).is_err()
+                    {
+                        return;
+                    }
+                }
+                debug!("device event stream ended; resubscribing");
+            }
+            Err(e) => debug!("device events unavailable: {e}"),
+        }
+        if tx.is_closed() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+}
+
 /// Picks the configured address, or the paired Space Travel 2, preferring one
 /// that is connected.
 async fn find_device(adapter: &Adapter, wanted: Option<Address>) -> Option<Device> {
@@ -970,8 +1007,10 @@ async fn handle_client(
                 Ok(Err(_)) => Err("command dropped".into()),
                 Err(_) => Err("timed out".into()),
             };
+            // The worker answers before it publishes the state the command
+            // produced, so wait for the next publish rather than any unseen one.
             let mut status = status.clone();
-            // Let the worker publish the state the command produced.
+            status.borrow_and_update();
             let _ = tokio::time::timeout(Duration::from_millis(50), status.changed()).await;
             let snapshot = status.borrow().clone();
             match result {

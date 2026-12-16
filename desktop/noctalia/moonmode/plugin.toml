@@ -37,11 +37,27 @@ id = "bar"
 entry = "bar.luau"
 
   [[widget.setting]]
-  key = "show_battery"
-  type = "bool"
-  label_key = "settings.show_battery.label"
-  description_key = "settings.show_battery.description"
-  default = false
+  key = "battery"
+  type = "select"
+  label_key = "settings.battery.label"
+  description_key = "settings.battery.description"
+  default = "lowest"
+  options = [
+    { value = "lowest", label_key = "settings.battery.options.lowest" },
+    { value = "both", label_key = "settings.battery.options.both" },
+    { value = "off", label_key = "settings.battery.options.off" },
+  ]
+
+  [[widget.setting]]
+  key = "left_click"
+  type = "select"
+  label_key = "settings.left_click.label"
+  description_key = "settings.left_click.description"
+  default = "cycle"
+  options = [
+    { value = "cycle", label_key = "settings.left_click.options.cycle" },
+    { value = "panel", label_key = "settings.left_click.options.panel" },
+  ]
 
   [[widget.setting]]
   key = "hide_when_disconnected"
