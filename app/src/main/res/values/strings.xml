@@ -86,6 +86,8 @@
     <string name="reset_connection_summary">Choose the BLE endpoint again when it’s needed</string>
     <string name="connect_on_open_summary">Try once when MoonMode opens</string>
     <string name="widget_refresh_summary">Update mode about every 15 minutes when connected</string>
+    <string name="reduce_transparency">Reduce transparency</string>
+    <string name="reduce_transparency_summary">Solid controls instead of blurred glass; lighter on the GPU</string>
     <string name="wallpaper_colors_summary">Turn off to use MoonMode’s purple palette</string>
     <string name="bluetooth_access">Bluetooth access</string>
     <string name="access_allowed">Nearby devices permission allowed</string>

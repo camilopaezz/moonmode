@@ -15,6 +15,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.camilo.st2mode.ui.common.LocalGlassBlurAllowed
 
 // Tonal-spot scheme generated from the MoonMode purple seed #5B4B8A.
 internal val LightColors = lightColorScheme(
@@ -99,8 +101,9 @@ fun St2ModeTheme(settings: SettingsPreferences = SettingsPreferences(), content:
         colorScheme = animatedColorScheme(scheme),
         typography = MoonModeTypography,
         shapes = MoonModeShapes,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalGlassBlurAllowed provides !settings.reduceTransparency, content = content)
+    }
 }
 
 /**

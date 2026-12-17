@@ -6,11 +6,24 @@ MoonMode follows the android-glass-ui system: Material 3 Expressive content with
 
 The shared primitives live in `app/src/main/java/dev/camilo/st2mode/ui/common`.
 
-- `FloatingControls.kt`: `FloatingScaffold` (the content slot is the only `hazeSource`), `ScrollEdgeBand`, `GlassSurface` (the single glass surface for every control), `FloatingScreenHeader` (split header), layout and motion constants, `rememberCompactWindow`, and `rememberReducedMotion`.
+- `FloatingControls.kt`: `FloatingScaffold` (the content slot is the only `hazeSource`), `rememberGlassBackdrop` (the blur switch), `ScrollEdgeBand`, `GlassSurface` (the single glass surface for every control), `FloatingScreenHeader` (split header), `GlassInputScale`, the `GlassEffectKey` and `GlassSourceKey` test markers, `ControlTags`, layout and motion constants, `rememberCompactWindow`, and `rememberReducedMotion`.
 - `SegmentedGroup.kt`: `SectionLabel`, `SegmentedGroup`, `SegmentedRow`, and `segmentShape`.
 - `Transitions.kt`: `screenTransform` (Home ↔ Settings), `valueSwap`, `heroSwap`, `contentEnter`/`contentExit`, and `predictiveBackPreview`, with their named constants.
 
-Blur uses `dev.chrisbanes.haze` 1.6.10. Because minSdk is 31, backdrop blur is always available. `MaterialExpressiveTheme` (material3 1.5.0-alpha02) supplies the motion scheme. Theme shapes range from 12 to 32 dp.
+Blur uses `dev.chrisbanes.haze` 1.6.10. `MaterialExpressiveTheme` (material3 1.5.0-alpha02) supplies the motion scheme. Theme shapes range from 12 to 32 dp.
+
+## Blur budget
+
+Each screen spends at most one blur source and three effects. The latest measurement is [performance/2026-12-15-glass-budget.md](performance/2026-12-15-glass-budget.md), with its capture scripts in `scripts/glass-frames/`.
+
+- **Switch**: `rememberGlassBackdrop` creates the scaffold's `HazeState` with `blurEnabled` = API 31+ (always true, since minSdk is 31) and not Reduce transparency. The theme provides the setting as `LocalGlassBlurAllowed`. Nothing sets `blurEnabled` on an effect.
+- **Source**: the scaffold's content slot, attached only while blur is on. With blur off the screen has no source and every `GlassSurface` draws its solid `surfaceContainerHigh` fill with no effect attached.
+- **Effects**: each `GlassSurface` blurs at 20 dp with `GlassInputScale` (`HazeInputScale.Fixed(.16f)`) and a remembered, static style. Home has three (brand capsule, settings circle, mode dock); Settings has two (back circle, title capsule). The inline dock in short windows is solid.
+- **Edges**: both scroll-edge bands are a cached `surface` gradient (opaque, 90 % halfway, transparent) without blur. They fade in the draw layer and leave composition when hidden.
+- **Motion behind glass**: the connecting dot's pulse pauses once the status row scrolls under the header.
+- **Main thread**: Home reads only threshold flags (header label swap, pulse pause, dock contraction) in composition; the large title's fade reads the scroll in its graphics layer.
+- **Transitions**: while Home and Settings cross on the shared axis, each screen keeps its own source and effects for the length of the transition.
+- **Build**: release builds run R8 with resource shrinking, and ProfileInstaller installs the Compose libraries' baseline profiles.
 
 ## Theme
 
@@ -22,11 +35,11 @@ The header uses the split shape. A glass brand capsule sits at the start and a 5
 
 Connection failures show a `tertiaryContainer` callout card with an icon, a `titleMedium` heading, recovery advice, and a Retry or Allow Bluetooth action. The mode pictogram is the hero: 120 dp, with the mode name in `headlineLarge`. A cached reading is dimmed and labelled "Last known, not live". Endpoint confirmation is a segmented group of clickable rows.
 
-The three modes sit in a centered glass bottom dock: a pill track with 6 dp padding, 4 dp gaps, and pill segments. The live mode is a `secondaryContainer` segment with radio-button semantics. Cached modes never select a segment. Labels shrink to fit, like the widget, so all three icons stay aligned. Scrolling down past 10 dp hides the labels; scrolling up or reaching either end shows them again. Touch exploration and disabled animations keep labels visible and stop the status-dot pulse. In windows shorter than 480 dp, or with less than 360 dp of effective height after font scaling, the dock joins the end of the content with a solid tonal fill, 32 dp outer corners, and 28 dp segment corners. Content scrolls behind the header and dock with scrollable padding, and scroll-edge bands soften it when it can scroll past either edge.
+The three modes sit in a centered glass bottom dock: a pill track with 6 dp padding, 4 dp gaps, and pill segments. The live mode is a `secondaryContainer` segment with radio-button semantics. Cached modes never select a segment. Labels shrink to fit, like the widget, so all three icons stay aligned. Scrolling down past 10 dp hides the labels; scrolling up or reaching either end shows them again. Touch exploration and disabled animations keep labels visible and stop the status-dot pulse; the pulse also pauses while the status row is under the header. In windows shorter than 480 dp, or with less than 360 dp of effective height after font scaling, the dock joins the end of the content with a solid tonal fill, 32 dp outer corners, and 28 dp segment corners. Content scrolls behind the header and dock with scrollable padding, and scroll-edge bands soften it when it can scroll past either edge.
 
 ## Settings
 
-Settings uses the split floating header (back circle and title capsule) over a list that scrolls behind it. Every section is a segmented group of `surfaceContainer` rows with 24 dp leading icons. Sections are earbuds (radio rows plus reset), connection, widget (refresh toggle plus setup help), appearance (theme radios, then the wallpaper-colors toggle as its own group), and help (permission, Bluetooth settings, licenses, version). Selected radio rows use `secondaryContainer`. Reset confirmation, widget help, and licenses open Material dialogs.
+Settings uses the split floating header (back circle and title capsule) over a list that scrolls behind it. Every section is a segmented group of `surfaceContainer` rows with 24 dp leading icons. Sections are earbuds (radio rows plus reset), connection, widget (refresh toggle plus setup help), appearance (theme radios, then a group with the wallpaper-colors and Reduce transparency toggles), and help (permission, Bluetooth settings, licenses, version). Selected radio rows use `secondaryContainer`. Reset confirmation, widget help, and licenses open Material dialogs.
 
 ## Motion
 
@@ -59,14 +72,24 @@ The adaptive icon shows the two layers. The background layer is the content: a n
 - **Predictive back preview**: follows Material's in-app back guidance (90 % scale, edge drift, 28 dp corners), which the glass system does not cover.
 - **Launcher icon colors**: launcher icons cannot read the color scheme, so the icon uses fixed brand tones from the dark fallback palette. Vector drawables cannot blur, so eight translucent crescents of varying width stand in for the blurred moon.
 - **Mode dock labels**: shrink from `labelLarge` down to 8 sp so the three labels fit on one line, matching the widget.
+- **Mode dock width**: the dock fills the width between the 20 dp gutters, not a content-sized pill, so the three segments line up with the widget's. Its effect is the only one wider than 85 % of the window; `GlassBudgetTest` lists it by tag, and the [blur measurement](performance/2026-12-15-glass-budget.md) covers it.
 
 ## Review
 
-Debug builds include `SampleActivity`, which renders labelled sample states without Bluetooth:
+Debug and preview builds include `SampleActivity` (`app/src/review`), which renders labelled sample states without Bluetooth:
 
 ```sh
 adb shell am start -n dev.camilo.st2mode/.SampleActivity \
   --es screen home --es state connected --es theme dark
 ```
 
-Or open `moonmode-sample://sample?screen=home&state=connected&theme=dark`. `screen` is `home` or `settings`; `state` is `connected`, `cached`, `error`, or `setup`; `theme` is `light` or `dark`. Adding `widget=off|anc|transparency` saves that mode as the widget's last-known mode and refreshes widgets.
+Or open `moonmode-sample://sample?screen=home&state=connected&theme=dark`. `screen` is `home` or `settings`; `state` is `connected`, `cached`, `error`, or `setup`; `theme` is `light` or `dark`. Adding `widget=off|anc|transparency` saves that mode as the widget's last-known mode and refreshes widgets, and `blur=off` draws every control solid.
+
+The preview build (`./gradlew :app:assemblePreview`, package `dev.camilo.st2mode.preview`) is the release build with debug signing, `profileable`, and the sample screens, for frame measurements.
+
+The glass effect test checks the blur budget on every screen, at the top and scrolled, with blur on and off:
+
+```sh
+./gradlew :app:connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=dev.camilo.st2mode.ui.GlassBudgetTest
+```

@@ -19,6 +19,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.BlurOff
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.DarkMode
@@ -48,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.camilo.st2mode.R
@@ -62,6 +64,9 @@ import dev.camilo.st2mode.ui.common.SegmentGap
 import dev.camilo.st2mode.ui.common.SegmentGroupGap
 import dev.camilo.st2mode.ui.common.SegmentedGroup
 import dev.camilo.st2mode.ui.common.SegmentedRow
+
+/** The scrolling settings list, for tests. */
+const val SettingsListTag = "settings-list"
 
 @Composable
 fun SettingsScreen(
@@ -83,7 +88,7 @@ fun SettingsScreen(
         topEdgeVisible = { list.canScrollBackward },
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().testTag(SettingsListTag),
             state = list,
             contentPadding = PaddingValues(
                 start = ScreenGutter, end = ScreenGutter,
@@ -148,9 +153,13 @@ fun SettingsScreen(
             item { Spacer(Modifier.height(SegmentGroupGap)) }
             item {
                 SegmentedGroup {
-                    ToggleRow(0, 1, Icons.Rounded.Palette, R.string.wallpaper_colors,
+                    ToggleRow(0, 2, Icons.Rounded.Palette, R.string.wallpaper_colors,
                         R.string.wallpaper_colors_summary, preferences.wallpaperColors) {
                         onUpdate(preferences.copy(wallpaperColors = it))
+                    }
+                    ToggleRow(1, 2, Icons.Rounded.BlurOff, R.string.reduce_transparency,
+                        R.string.reduce_transparency_summary, preferences.reduceTransparency) {
+                        onUpdate(preferences.copy(reduceTransparency = it))
                     }
                 }
             }

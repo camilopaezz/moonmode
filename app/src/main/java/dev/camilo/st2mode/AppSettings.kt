@@ -11,6 +11,8 @@ data class SettingsPreferences(
     val widgetRefresh: Boolean = true,
     val theme: ThemePreference = ThemePreference.System,
     val wallpaperColors: Boolean = true,
+    /** Draws every glass control with its solid fill and turns backdrop blur off. */
+    val reduceTransparency: Boolean = false,
 )
 
 class AppSettings(context: Context) {
@@ -21,6 +23,7 @@ class AppSettings(context: Context) {
         theme = ThemePreference.entries.firstOrNull { it.name == prefs.getString("theme", null) }
             ?: ThemePreference.System,
         wallpaperColors = prefs.getBoolean("wallpaper_colors", true),
+        reduceTransparency = prefs.getBoolean("reduce_transparency", false),
     ))
     val state = mutable.asStateFlow()
 
@@ -30,6 +33,7 @@ class AppSettings(context: Context) {
             .putBoolean("widget_refresh", value.widgetRefresh)
             .putString("theme", value.theme.name)
             .putBoolean("wallpaper_colors", value.wallpaperColors)
+            .putBoolean("reduce_transparency", value.reduceTransparency)
             .apply()
         mutable.value = value
     }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Lets `dumpsys gfxinfo` and profilers read frame timings from this minified build. -->
+        <profileable android:shell="true" />
+        <!-- Sample screens for performance measurement; no Bluetooth access. -->
+        <activity
+            android:name=".SampleActivity"
+            android:exported="true"
+            android:label="MoonMode samples">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="moonmode-sample" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

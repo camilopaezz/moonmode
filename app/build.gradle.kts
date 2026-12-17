@@ -15,6 +15,7 @@ android {
         // Release CI passes these from the tag; local builds keep the defaults.
         versionCode = providers.gradleProperty("moonmode.versionCode").orNull?.toInt() ?: 1
         versionName = providers.gradleProperty("moonmode.versionName").orNull ?: "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Release signing comes from the environment so no key material lives in the repo.
@@ -37,7 +38,9 @@ android {
             providers.gradleProperty("moonmode.debugSuffix").orNull?.let { applicationIdSuffix = it }
         }
         release {
-            isMinifyEnabled = false
+            // R8: Compose and every library otherwise run unoptimized bytecode.
+            isMinifyEnabled = true
+            isShrinkResources = true
             if (releaseKeystore != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -46,6 +49,19 @@ android {
                 "proguard-rules.pro",
             )
         }
+        // Release code, debug signing, profileable, with the sample screens: for frame measurements.
+        create("preview") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".preview"
+            matchingFallbacks += "release"
+        }
+    }
+
+    // Sample screens for visual review (debug) and frame measurement (preview).
+    sourceSets {
+        getByName("debug").java.srcDir("src/review/java")
+        getByName("preview").java.srcDir("src/review/java")
     }
 
     compileOptions {
@@ -76,5 +92,13 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.work:work-runtime-ktx:2.10.5")
+    // Installs the Compose libraries' baseline profiles on sideloaded installs.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     testImplementation("junit:junit:4.13.2")
+    // Glass effect test (connectedDebugAndroidTest).
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

@@ -71,6 +71,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -89,6 +90,7 @@ import dev.camilo.st2mode.ble.AncMode
 import dev.camilo.st2mode.ble.ClientState
 import dev.camilo.st2mode.ble.St2GattClient
 import dev.camilo.st2mode.ui.common.ContentCardGap
+import dev.camilo.st2mode.ui.common.ControlTags
 import dev.camilo.st2mode.ui.common.DisabledContentAlpha
 import dev.camilo.st2mode.ui.common.FloatingHeaderGap
 import dev.camilo.st2mode.ui.common.FloatingHeaderHeight
@@ -116,6 +118,9 @@ import dev.camilo.st2mode.widgetModes
 /** Large title fades out by this much collapse; the header label swaps after [HeaderSwapFraction]. */
 private const val TitleFadeFraction = .45f
 private const val HeaderSwapFraction = .6f
+
+/** The scrolling content column, for tests. */
+const val HomeContentTag = "home-content"
 
 /** Dock track: 6 dp padding and 4 dp gaps between pill segments. */
 private val DockTrackPadding = 6.dp
@@ -145,6 +150,11 @@ internal fun HomeScreen(
     val collapse by remember {
         derivedStateOf { if (titleHeight <= 0) 0f else (scroll.value / titleHeight.toFloat()).coerceIn(0f, 1f) }
     }
+    // Composition reads only threshold flags; the continuous collapse is read in the draw layer,
+    // so scrolling does not recompose the screen on every frame.
+    val showHeaderTitle by remember { derivedStateOf { collapse > HeaderSwapFraction } }
+    // Once the status row scrolls under the header, its pulse would re-blur the header every frame.
+    val statusUnderHeader by remember { derivedStateOf { titleHeight > 0 && scroll.value >= titleHeight } }
     val dock = rememberDockContraction(scroll)
     val motion = MaterialTheme.motionScheme
     val contracted = dock.contracted && !reducedMotion && !compact
@@ -153,7 +163,7 @@ internal fun HomeScreen(
         topBar = {
             HomeHeader(
                 title = deviceName,
-                showTitle = collapse > HeaderSwapFraction,
+                showTitle = showHeaderTitle,
                 onSettings = onSettings,
             )
         },
@@ -180,6 +190,7 @@ internal fun HomeScreen(
             Column(
                 Modifier
                     .fillMaxSize()
+                    .testTag(HomeContentTag)
                     .nestedScroll(dock.connection)
                     .verticalScroll(scroll)
                     .heightIn(min = viewport)
@@ -201,7 +212,8 @@ internal fun HomeScreen(
                     ) { name ->
                         Text(name, style = MaterialTheme.typography.displaySmall, modifier = Modifier.semantics { heading() })
                     }
-                    ConnectionStatus(state, canConnect, hasError, reducedMotion, Modifier.padding(top = 8.dp))
+                    ConnectionStatus(state, canConnect, hasError, pulse = !reducedMotion && !statusUnderHeader,
+                        modifier = Modifier.padding(top = 8.dp))
                     // Indented past the 8 dp status dot and its 8 dp gap, under the status text.
                     BatteryLine(state, Modifier.padding(start = 16.dp, top = 4.dp))
                     val actionLabel = stringResource(when {
@@ -310,7 +322,7 @@ private fun HomeHeader(title: String, showTitle: Boolean, onSettings: () -> Unit
         horizontalArrangement = Arrangement.spacedBy(FloatingHeaderGap),
     ) {
         Box(Modifier.weight(1f)) {
-            GlassSurface {
+            GlassSurface(Modifier.testTag(ControlTags.HeaderBrand)) {
                 Box(
                     Modifier
                         .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
@@ -326,7 +338,7 @@ private fun HomeHeader(title: String, showTitle: Boolean, onSettings: () -> Unit
                 }
             }
         }
-        GlassSurface {
+        GlassSurface(Modifier.testTag(ControlTags.HeaderSettings)) {
             IconButton(onClick = onSettings, modifier = Modifier.size(FloatingHeaderHeight)) {
                 Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings))
             }
@@ -348,7 +360,7 @@ private fun ConnectionStatus(
     state: ClientState,
     canConnect: Boolean,
     hasError: Boolean,
-    reducedMotion: Boolean,
+    pulse: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -357,7 +369,7 @@ private fun ConnectionStatus(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         ConnectionStatusDot(
-            connecting = !reducedMotion && (state.status == "connecting" || state.status == "scanning"),
+            connecting = pulse && (state.status == "connecting" || state.status == "scanning"),
             disconnected = canConnect,
         )
         val motion = MaterialTheme.motionScheme
@@ -545,7 +557,7 @@ private fun ModeDock(
                 }
             } ?: 8
         }
-        GlassSurface(Modifier.fillMaxWidth(), shape = outerShape, blurred = !inline) {
+        GlassSurface(Modifier.fillMaxWidth().testTag(ControlTags.ModeDock), shape = outerShape, blurred = !inline) {
             val selectedIndex = widgetModes().indexOf(presentation.liveMode).takeIf { it >= 0 }
             Box(Modifier.padding(DockTrackPadding).height(IntrinsicSize.Min)) {
                 DockIndicator(selectedIndex, segmentShape, Modifier.matchParentSize())
