@@ -8,7 +8,7 @@ The shared primitives live in `app/src/main/java/dev/camilo/st2mode/ui/common`.
 
 - `FloatingControls.kt`: `FloatingScaffold` (the content slot is the only `hazeSource`), `rememberGlassBackdrop` (the blur switch), `ScrollEdgeBand`, `GlassSurface` (the single glass surface for every control), `FloatingScreenHeader` (split header), `GlassInputScale`, the `GlassEffectKey` and `GlassSourceKey` test markers, `ControlTags`, layout and motion constants, `rememberCompactWindow`, and `rememberReducedMotion`.
 - `SegmentedGroup.kt`: `SectionLabel`, `SegmentedGroup`, `SegmentedRow`, and `segmentShape`.
-- `Transitions.kt`: `screenTransform` (Home ↔ Settings), `valueSwap`, `heroSwap`, `contentEnter`/`contentExit`, and `predictiveBackPreview`, with their named constants.
+- `Transitions.kt`: `screenTransform` (Home ↔ Tuning or Settings), `valueSwap`, `heroSwap`, `contentEnter`/`contentExit`, and `predictiveBackPreview`, with their named constants.
 
 Blur uses `dev.chrisbanes.haze` 1.6.10. `MaterialExpressiveTheme` (material3 1.5.0-alpha02) supplies the motion scheme. Theme shapes range from 12 to 32 dp.
 
@@ -18,11 +18,11 @@ Each screen spends at most one blur source and three effects. The latest measure
 
 - **Switch**: `rememberGlassBackdrop` creates the scaffold's `HazeState` with `blurEnabled` = API 31+ (always true, since minSdk is 31) and not Reduce transparency. The theme provides the setting as `LocalGlassBlurAllowed`. Nothing sets `blurEnabled` on an effect.
 - **Source**: the scaffold's content slot, attached only while blur is on. With blur off the screen has no source and every `GlassSurface` draws its solid `surfaceContainerHigh` fill with no effect attached.
-- **Effects**: each `GlassSurface` blurs at 20 dp with `GlassInputScale` (`HazeInputScale.Fixed(.16f)`) and a remembered, static style. Home has three (brand capsule, settings circle, mode dock); Settings has two (back circle, title capsule). The inline dock in short windows is solid.
+- **Effects**: each `GlassSurface` blurs at 20 dp with `GlassInputScale` (`HazeInputScale.Fixed(.16f)`) and a remembered, static style. Home has three (brand capsule, settings circle, mode dock); Tuning and Settings have two each (back circle, title capsule). The inline dock in short windows is solid.
 - **Edges**: both scroll-edge bands are a cached `surface` gradient (opaque, 90 % halfway, transparent) without blur. They fade in the draw layer and leave composition when hidden.
 - **Motion behind glass**: the connecting dot's pulse pauses once the status row scrolls under the header.
 - **Main thread**: Home reads only threshold flags (header label swap, pulse pause, dock contraction) in composition; the large title's fade reads the scroll in its graphics layer.
-- **Transitions**: while Home and Settings cross on the shared axis, each screen keeps its own source and effects for the length of the transition.
+- **Transitions**: while Home and a pushed screen cross on the shared axis, each screen keeps its own source and effects for the length of the transition.
 - **Build**: release builds run R8 with resource shrinking, and ProfileInstaller installs the Compose libraries' baseline profiles.
 
 ## Theme
@@ -33,9 +33,13 @@ System, Light, and Dark are inline radio rows in Settings. Wallpaper colors are 
 
 The header uses the split shape. A glass brand capsule sits at the start and a 52 dp settings circle at the end. The selected device name is the expanded large title (`displaySmall`). It scrolls with the content and fades out by 45% collapse. After 60% collapse, the brand capsule crossfades to the device name. Below the title are the connection status (dot plus `bodyLarge`), and either Connect (filled) or Disconnect/Cancel (outlined).
 
-Connection failures show a `tertiaryContainer` callout card with an icon, a `titleMedium` heading, recovery advice, and a Retry or Allow Bluetooth action. The mode pictogram is the hero: 120 dp, with the mode name in `headlineLarge`. A cached reading is dimmed and labelled "Last known, not live". Endpoint confirmation is a segmented group of clickable rows.
+Connection failures show a `tertiaryContainer` callout card with an icon, a `titleMedium` heading, recovery advice, and a Retry or Allow Bluetooth action. The mode pictogram is the hero: 120 dp, with the mode name in `headlineLarge`. A cached reading is dimmed and labelled "Last known, not live". Endpoint confirmation is a segmented group of clickable rows. While connected, a single Tuning row sits under the mode sign: a segmented row with an equalizer icon, the current EQ set as its supporting line, and a chevron. It opens the Tuning page. Earbud features live one level below Home, never on it, so Home stays the mode control. The row is content, with no glass, and expands and fades in like the other content.
 
 The three modes sit in a centered glass bottom dock: a pill track with 6 dp padding, 4 dp gaps, and pill segments. The live mode is a `secondaryContainer` segment with radio-button semantics. Cached modes never select a segment. Labels shrink to fit, like the widget, so all three icons stay aligned. Scrolling down past 10 dp hides the labels; scrolling up or reaching either end shows them again. Touch exploration and disabled animations keep labels visible and stop the status-dot pulse; the pulse also pauses while the status row is under the header. In windows shorter than 480 dp, or with less than 360 dp of effective height after font scaling, the dock joins the end of the content with a solid tonal fill, 32 dp outer corners, and 28 dp segment corners. Content scrolls behind the header and dock with scrollable padding, and scroll-edge bands soften it when it can scroll past either edge.
+
+## Tuning
+
+Tuning uses the same split floating header and list as Settings. One section, EQ preset, is a segmented group of radio rows: Dusk DSP first with a "Recommended · by 13jaysan" supporting line that credits the profile's author, then the earbuds' own presets in the official app's order (Reference, Bass+, Bass−). The selected row is the set the earbuds last reported, so nothing is selected until the first report arrives. While not connected the rows are disabled and nothing is selected.
 
 ## Settings
 
@@ -45,8 +49,8 @@ Settings uses the split floating header (back circle and title capsule) over a l
 
 Every transition takes its specs from `MaterialTheme.motionScheme`: spatial specs for size and position, effects specs for alpha and color. The transforms live in `Transitions.kt`.
 
-- **Screens**: Home ↔ Settings slide along a shared X axis by an eighth of the width while crossfading. Leaving Settings, it also recedes to 94 %. The screens sit on a `surfaceContainerHighest` backdrop, so the light window background never shows through.
-- **Predictive back**: while the back swipe is in progress, Settings scales down by up to 10 %, moves away from the swiped edge, and rounds its corners to 28 dp. Releasing the swipe plays the backward screen transition from that point; cancelling it springs back. `android:enableOnBackInvokedCallback` is on.
+- **Screens**: Home is the root and Tuning and Settings each sit one level below it, so navigation never goes deeper than one push. Home ↔ Tuning or Settings slide along a shared X axis by an eighth of the width while crossfading. Leaving a pushed screen, it also recedes to 94 %. The screens sit on a `surfaceContainerHighest` backdrop, so the light window background never shows through.
+- **Predictive back**: while the back swipe is in progress, the pushed screen scales down by up to 10 %, moves away from the swiped edge, and rounds its corners to 28 dp. Releasing the swipe plays the backward screen transition from that point; cancelling it springs back. `android:enableOnBackInvokedCallback` is on.
 - **Values**: the device name, connection status, button label, and hero caption rise in by a third of their height as the old value fades. The container resizes on the spatial spec.
 - **Hero**: a new mode's pictogram and name grow in from 85 % scale. Going from live to cached dims the pictogram without swapping it.
 - **Content**: the error callout, the Connect/Disconnect button, and the endpoint group expand and fade in, and shrink and fade out.

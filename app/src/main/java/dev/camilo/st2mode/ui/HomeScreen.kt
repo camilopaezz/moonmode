@@ -40,6 +40,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -87,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.camilo.st2mode.R
 import dev.camilo.st2mode.ble.AncMode
+import dev.camilo.st2mode.ble.EqPreset
 import dev.camilo.st2mode.ble.ClientState
 import dev.camilo.st2mode.ble.St2GattClient
 import dev.camilo.st2mode.ui.common.ContentCardGap
@@ -136,6 +138,7 @@ internal fun HomeScreen(
     onDisconnect: () -> Unit,
     onEndpoint: (String) -> Unit,
     onMode: (AncMode) -> Unit,
+    onTuning: () -> Unit = {},
 ) {
     val presentation = modePresentation(state)
     val canConnect = state.status == "disconnected" || state.status == "error"
@@ -248,6 +251,9 @@ internal fun HomeScreen(
                 }
                 ModeSign(presentation, state.ready, Modifier.fillMaxWidth().padding(vertical = 24.dp))
                 Column {
+                    AnimatedVisibility(state.ready, enter = contentEnter(), exit = contentExit()) {
+                        TuningRow(state.eqSet, onTuning, Modifier.padding(bottom = ContentCardGap))
+                    }
                     AnimatedVisibility(needsSetup, enter = contentEnter(), exit = contentExit()) {
                         Column {
                             SectionLabel(stringResource(R.string.choose_endpoint), Modifier.padding(top = 0.dp))
@@ -276,6 +282,23 @@ internal fun HomeScreen(
             }
         }
     }
+}
+
+/** One row into the Tuning page, showing the set the earbuds last reported. */
+@Composable
+private fun TuningRow(selectedSet: Int?, onTuning: () -> Unit, modifier: Modifier = Modifier) {
+    val preset = selectedSet?.let(EqPreset::fromSetId)
+    SegmentedRow(
+        0, 1, stringResource(R.string.eq_section),
+        modifier = modifier,
+        icon = Icons.Rounded.GraphicEq,
+        supporting = preset?.let { stringResource(it.label()) },
+        interaction = Modifier.clickable(role = Role.Button, onClick = onTuning),
+        trailing = {
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        },
+    )
 }
 
 /** Contracts on scroll down past the threshold; expands on scroll up and at either end. */

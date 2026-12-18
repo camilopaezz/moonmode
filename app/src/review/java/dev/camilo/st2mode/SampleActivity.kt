@@ -15,12 +15,13 @@ import dev.camilo.st2mode.ble.BondedDevice
 import dev.camilo.st2mode.ble.ClientState
 import dev.camilo.st2mode.ui.HomeScreen
 import dev.camilo.st2mode.ui.SettingsScreen
+import dev.camilo.st2mode.ui.TuningScreen
 import dev.camilo.st2mode.ui.theme.St2ModeTheme
 import dev.camilo.st2mode.widget.St2ModeWidget
 
 /**
  * Sample data for visual review, launched with
- * `adb shell am start -n dev.camilo.st2mode/.SampleActivity --es screen home|settings
+ * `adb shell am start -n dev.camilo.st2mode/.SampleActivity --es screen home|tuning|settings
  *  --es state connected|cached|error|setup --es theme light|dark`, or the deep link
  * `moonmode-sample://sample?screen=home&state=connected&theme=dark`. Add `widget=off|anc|transparency`
  * to seed the widget's last-known mode for review. Add `battery=82,64` for a live reading
@@ -52,7 +53,9 @@ class SampleActivity : ComponentActivity() {
                 mutableStateOf(SettingsPreferences(theme = theme, reduceTransparency = extra("blur") == "off"))
             }
             St2ModeTheme(preferences) {
-                if (screen == "settings") {
+                if (screen == "tuning") {
+                    TuningScreen(state, onBack = ::finish, onEq = { state = state.copy(eqSet = it.setId) })
+                } else if (screen == "settings") {
                     SettingsScreen(state, preferences, hasPermissions = true, onBack = ::finish,
                         onSelect = { state = state.copy(selectedAddress = it) }, onReset = {},
                         onUpdate = { preferences = it })
@@ -81,7 +84,8 @@ private fun sampleState(name: String): ClientState {
             BleEndpoint("C0:FF:EE:00:00:02", "Space Travel 2"),
             BleEndpoint("C0:FF:EE:00:00:03", "Space Travel 2"),
         ))
-        else -> base.copy(status = "connected", ready = true, currentMode = AncMode.Anc, lastKnownMode = AncMode.Anc)
+        else -> base.copy(status = "connected", ready = true, currentMode = AncMode.Anc, lastKnownMode = AncMode.Anc,
+            eqSet = dev.camilo.st2mode.ble.CUSTOM_SET_ID)
     }
 }
 
