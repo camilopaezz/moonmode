@@ -33,6 +33,14 @@ object Gaia {
     const val SET_MODE_RESPONSE = 0x1104
     const val SET_MODE_NOTIFICATION = 0x1084
 
+    /** MUSIC_PROCESSING: EQ sets and the custom set's bands. See docs/eq-protocol.md. */
+    const val FEATURE_MUSIC_PROCESSING = 5
+    const val CMD_GET_SELECTED_SET = 2
+    const val CMD_SELECT_SET = 3
+    const val CMD_WRITE_USER_BANDS = 6
+    const val GET_SELECTED_SET_RESPONSE = 0x0B02
+    const val SELECTED_SET_NOTIFICATION = 0x0A81
+
     val SERVICE: UUID = UUID.fromString("00001100-d102-11e1-9b23-00025b00a5a5")
     val CHAR_COMMAND: UUID = UUID.fromString("00001101-d102-11e1-9b23-00025b00a5a5")
     val CHAR_RESPONSE: UUID = UUID.fromString("00001102-d102-11e1-9b23-00025b00a5a5")
@@ -68,6 +76,16 @@ object Gaia {
             commandValue(FEATURE_AUDIO_CURATION, TYPE_COMMAND, CMD_SET_MODE),
             byteArrayOf(setCode.toByte()),
         )
+
+    fun getSelectedSet(): ByteArray =
+        frame(commandValue(FEATURE_MUSIC_PROCESSING, TYPE_COMMAND, CMD_GET_SELECTED_SET))
+
+    fun selectSet(id: Int): ByteArray =
+        frame(commandValue(FEATURE_MUSIC_PROCESSING, TYPE_COMMAND, CMD_SELECT_SET), byteArrayOf(id.toByte()))
+
+    /** [block] is `[start][end][preGain]` then 7 bytes per band; the earbuds send no reply. */
+    fun writeUserBands(block: ByteArray): ByteArray =
+        frame(commandValue(FEATURE_MUSIC_PROCESSING, TYPE_COMMAND, CMD_WRITE_USER_BANDS), block)
 
     data class Packet(
         val vendor: Int,

@@ -61,7 +61,7 @@ internal fun endpointChoices(selected: String?, seen: List<BleEndpoint>): List<B
 internal fun cachedEndpoint(bondedAddress: String?, read: (String) -> String?): String? =
     bondedAddress?.let(read)
 
-internal enum class CommandKind { MODE_GET, MODE_SET, BATTERY_GET }
+internal enum class CommandKind { MODE_GET, MODE_SET, BATTERY_GET, EQ }
 
 internal sealed class GattOp {
     data class WriteCccd(val charUuid: UUID) : GattOp()
@@ -314,6 +314,8 @@ data class ClientState(
     val batteryLive: Boolean = false,
     /** The current session asked for battery levels and got no answer. Meaningful only while [ready]. */
     val batteryMissing: Boolean = false,
+    /** The earbuds' selected EQ set ID as last reported this session. Meaningful only while [ready]. */
+    val eqSet: Int? = null,
 )
 
 /**
@@ -443,6 +445,26 @@ class St2GattClient(private val context: Context) {
         // Bound queueing plus the response wait; ANC commands keep their own timeout.
         worker.postDelayed(batteryTimeoutRunnable, BATTERY_RESPONSE_TIMEOUT_MS)
         return result
+    }
+
+    private fun requestEqSet() {
+        if (ready) enqueue(GattOp.WriteCommand(Gaia.getSelectedSet(), sending = false, kind = CommandKind.EQ))
+    }
+
+    /**
+     * Selects [preset]. For Dusk DSP it then writes Dusk's bands to the custom set, so the
+     * set holds Dusk even if the Moondrop app changed it; band writes were verified with the
+     * custom set selected. The earbuds confirm the selection with a set-changed
+     * notification, which updates [ClientState.eqSet].
+     */
+    fun setEq(preset: EqPreset) {
+        worker.post {
+            if (!ready) return@post
+            enqueue(GattOp.WriteCommand(Gaia.selectSet(preset.setId), sending = false, kind = CommandKind.EQ))
+            if (preset == EqPreset.DuskDsp) {
+                enqueue(GattOp.WriteCommand(Gaia.writeUserBands(DuskDspBands), sending = false, kind = CommandKind.EQ))
+            }
+        }
     }
 
     suspend fun refreshBatteryAndAwait(): Boolean {
@@ -646,7 +668,7 @@ class St2GattClient(private val context: Context) {
         hopSession {
             _state.update {
                 it.copy(status = "connected", errorMessage = null, ready = true, transport = Transport.Rfcomm,
-                    batteryLive = false, batteryMissing = false)
+                    batteryLive = false, batteryMissing = false, eqSet = null)
             }
         }
         // A widget command registered before the socket opened goes first.
@@ -656,6 +678,7 @@ class St2GattClient(private val context: Context) {
             writes.enqueue(GattOp.WriteCommand(Gaia.getCurrentMode(), sending = false))
         }
         requestBattery()
+        requestEqSet()
         startPollLoop()
         pump()
     }
@@ -1144,6 +1167,9 @@ class St2GattClient(private val context: Context) {
             if (op is GattOp.WriteCommand && op.kind == CommandKind.BATTERY_GET) {
                 finishBatteryRequest(false, unanswered = true)
                 onOpFinished()
+            } else if (op is GattOp.WriteCommand && op.kind == CommandKind.EQ) {
+                Log.w("st2-eq", "EQ write failed")
+                onOpFinished()
             } else if (op is GattOp.WriteCommand && op.isGet) {
                 poll.onGetSettled()
                 finishModeReads(false)
@@ -1241,6 +1267,16 @@ class St2GattClient(private val context: Context) {
             finishBatteryRequest(false, unanswered = true)
             return
         }
+        val eqSet = decodeSelectedSet(value)
+        if (eqSet != null) {
+            val address = activeBondedAddress ?: return
+            hopSession {
+                _state.update {
+                    if (it.ready && it.selectedAddress.equals(address, ignoreCase = true)) it.copy(eqSet = eqSet) else it
+                }
+            }
+            return
+        }
         val mode = decodeModeReport(value) ?: return
         val accept = poll.acceptGetReport(mode)
         if (accept) logLatency("mode-report-${mode.label}")
@@ -1276,6 +1312,12 @@ class St2GattClient(private val context: Context) {
         val completedMode = writes.finish(success)
         if (inFlightOp.kind == CommandKind.BATTERY_GET) {
             if (!success) finishBatteryRequest(false, unanswered = true)
+            onOpFinished()
+            return
+        }
+        if (inFlightOp.kind == CommandKind.EQ) {
+            // The earbuds report the new set with a notification; band writes get no reply.
+            if (!success) Log.w("st2-eq", "EQ write failed")
             onOpFinished()
             return
         }
@@ -1427,7 +1469,7 @@ class St2GattClient(private val context: Context) {
                         hopSession {
                             _state.update {
                                 it.copy(status = "connected", errorMessage = null, ready = true, transport = Transport.Ble,
-                                    batteryLive = false, batteryMissing = false)
+                                    batteryLive = false, batteryMissing = false, eqSet = null)
                             }
                         }
                         if (!earlySetCompleted && !writes.hasSet()) {
@@ -1435,6 +1477,7 @@ class St2GattClient(private val context: Context) {
                             enqueue(GattOp.WriteCommand(Gaia.getCurrentMode(), sending = false))
                         }
                         requestBattery()
+                        requestEqSet()
                         startPollLoop()
                     }
                 }

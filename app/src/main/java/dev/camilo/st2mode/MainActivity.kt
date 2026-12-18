@@ -30,6 +30,7 @@ import androidx.core.view.WindowCompat
 import dev.camilo.st2mode.ble.St2GattClient
 import dev.camilo.st2mode.ui.HomeScreen
 import dev.camilo.st2mode.ui.SettingsScreen
+import dev.camilo.st2mode.ui.TuningScreen
 import dev.camilo.st2mode.ui.common.predictiveBackPreview
 import dev.camilo.st2mode.ui.common.screenTransform
 import dev.camilo.st2mode.ui.theme.St2ModeTheme
@@ -37,6 +38,9 @@ import dev.camilo.st2mode.widget.St2ModeWidget
 import dev.camilo.st2mode.widget.St2WidgetRefresh
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+
+/** Home is the root; Tuning and Settings each sit one level below it. */
+private enum class Screen { Home, Tuning, Settings }
 
 class MainActivity : ComponentActivity() {
     private lateinit var client: St2GattClient
@@ -80,7 +84,7 @@ class MainActivity : ComponentActivity() {
         val connectOnOpen = settings.state.value.connectOnOpen
         setContent {
             val preferences by settings.state.collectAsState()
-            var showSettings by rememberSaveable { mutableStateOf(false) }
+            var screen by rememberSaveable { mutableStateOf(Screen.Home) }
             St2ModeTheme(preferences) {
                 val lightBars = MaterialTheme.colorScheme.surface.luminance() > 0.5f
                 SideEffect {
@@ -93,64 +97,69 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(ui.selectedAddress, bluetoothAllowed) {
                     St2Session.connectOnOpenIfNeeded(connectOnOpen)
                 }
-                // Predictive back shrinks Settings with the gesture; committing plays the
+                // Predictive back shrinks the pushed screen with the gesture; committing plays the
                 // backward screen transition from that preview.
                 val back = remember { Animatable(0f) }
                 var backEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
                 val scope = rememberCoroutineScope()
                 val motion = MaterialTheme.motionScheme
                 val settle = motion.defaultSpatialSpec<Float>()
-                LaunchedEffect(showSettings) { if (showSettings) back.snapTo(0f) }
-                PredictiveBackHandler(enabled = showSettings) { progress ->
+                LaunchedEffect(screen) { if (screen != Screen.Home) back.snapTo(0f) }
+                PredictiveBackHandler(enabled = screen != Screen.Home) { progress ->
                     try {
                         progress.collect { event ->
                             backEdge = event.swipeEdge
                             back.snapTo(event.progress)
                         }
-                        showSettings = false
+                        screen = Screen.Home
                     } catch (cancelled: CancellationException) {
                         scope.launch { back.animateTo(0f, settle) }
                         throw cancelled
                     }
                 }
                 AnimatedContent(
-                    showSettings,
+                    screen,
                     modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                    transitionSpec = { screenTransform(motion, forward = targetState) },
+                    transitionSpec = { screenTransform(motion, forward = targetState != Screen.Home) },
                     label = "screen",
-                ) { settingsVisible ->
-                    if (settingsVisible) {
-                        Box(Modifier.predictiveBackPreview({ back.value }, backEdge)) {
+                ) { shown ->
+                    when (shown) {
+                        Screen.Tuning -> Box(Modifier.predictiveBackPreview({ back.value }, backEdge)) {
+                            TuningScreen(ui, onBack = { screen = Screen.Home }, onEq = client::setEq)
+                        }
+                        Screen.Settings -> Box(Modifier.predictiveBackPreview({ back.value }, backEdge)) {
                             SettingsScreen(ui, preferences, bluetoothAllowed,
-                                onBack = { showSettings = false }, onSelect = {
+                                onBack = { screen = Screen.Home }, onSelect = {
                                     client.select(it)
                                 }, onReset = {
                                     client.resetSelectedEndpoint()
-                                    showSettings = false
+                                    screen = Screen.Home
                                 }, onUpdate = {
                                     settings.update(it)
                                     St2WidgetRefresh.sync(this@MainActivity)
                                 })
                         }
-                    } else HomeScreen(
-                        state = ui,
-                        onSettings = { showSettings = true },
-                        onConnect = {
-                            if (client.hasPermissions()) {
-                                client.connect()
-                            } else {
-                                permissionLauncher.launch(
-                                    arrayOf(
-                                        Manifest.permission.BLUETOOTH_CONNECT,
-                                        Manifest.permission.BLUETOOTH_SCAN,
-                                    ),
-                                )
-                            }
-                        },
-                        onDisconnect = client::disconnect,
-                        onEndpoint = client::confirmEndpoint,
-                        onMode = client::setMode,
-                    )
+                        Screen.Home -> HomeScreen(
+                            state = ui,
+                            onSettings = { screen = Screen.Settings },
+                            onConnect = {
+                                if (client.hasPermissions()) {
+                                    client.connect()
+                                } else {
+                                    permissionLauncher.launch(
+                                        arrayOf(
+                                            Manifest.permission.BLUETOOTH_CONNECT,
+                                            Manifest.permission.BLUETOOTH_SCAN,
+                                        ),
+                                    )
+                                }
+                            },
+                            onDisconnect = client::disconnect,
+                            onEndpoint = client::confirmEndpoint,
+                            onMode = client::setMode,
+                            onTuning = { screen = Screen.Tuning },
+                        )
+                    }
                 }
             }
         }
