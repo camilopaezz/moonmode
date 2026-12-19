@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Short, user-triggered commands only. The activity remains the sole polling owner.
+ * Short, user-triggered commands only. This service never turns polling on.
  *
  * Commands go through the shared [St2GattClient], so a ready app session is reused
  * and no second socket competes for the earbuds' single SPP channel. A cold command

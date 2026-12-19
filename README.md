@@ -26,7 +26,8 @@ When the earbuds are connected for audio, Connect opens GAIA over RFCOMM on thei
 paired Classic Bluetooth address. There is no scan or endpoint confirmation, and
 the session is ready in about half a second instead of about 2.4 seconds over BLE.
 The same socket carries mode changes, the 2-second mode polling while the app is
-open, and battery reads. See [RFCOMM transport](docs/rfcomm-transport.md).
+open or [Live status](#live-status) has the screen on, and battery reads. See
+[RFCOMM transport](docs/rfcomm-transport.md).
 
 BLE is the fallback when the earbuds are not connected for audio or the RFCOMM
 socket cannot open. The first BLE connection scans for the separate control
@@ -70,6 +71,32 @@ a successful mode change into an error.
 [Notification protocol research](docs/notification-protocol.md) records the SDK
 subscriptions for immediate mode and battery changes. Those device events are
 not yet verified or enabled by MoonMode.
+
+## Live status
+
+Live status is off by default; turn it on in Settings. While the selected earbuds
+are connected for audio, a foreground service keeps the control session open and
+shows an ongoing notification that Android 16 and later promote to a Live Update:
+a status-bar chip with the lower bud's battery as its text. The chip's icon is the
+mode inside a ring split in two halves, the left half for the left bud and the right
+half for the right bud, each filled with that bud's battery. When other chips leave
+no room for text, the icon still shows both buds. The notification is low
+priority and shows only the mode and both buds' battery.
+
+The earbuds never push changes, so the service polls, and only while the screen is
+on, because the chip cannot be seen otherwise: the mode every 2 seconds and the
+battery every minute. With the screen off the socket stays open and nothing is
+sent. A lost connection is retried when the screen turns on, then at most once a
+minute while it stays on.
+
+The service starts when the earbuds connect and stops when they disconnect.
+Disconnect in the app stops it until the earbuds reconnect or you tap Connect.
+While it runs, widget commands reuse its session and background widget refresh
+is skipped.
+
+Live status holds the earbuds' single control channel. If the Moondrop app is open,
+each retry briefly interrupts it, and MoonMode falls back to the saved BLE endpoint
+when RFCOMM is unavailable.
 
 ## Settings
 

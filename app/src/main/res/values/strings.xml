@@ -93,4 +93,6 @@
     <string name="access_allowed">Nearby devices permission allowed</string>
     <string name="access_needed">Nearby devices permission needed</string>
     <string name="version">Version</string>
+    <string name="live_status">Live status</string>
+    <string name="live_status_summary">Show mode and battery in the status bar while your earbuds play audio. Keeps the control connection open and reads it only while the screen is on.</string>
 </resources>

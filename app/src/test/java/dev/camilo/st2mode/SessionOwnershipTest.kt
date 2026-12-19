@@ -106,4 +106,39 @@ class SessionOwnershipTest {
         assertFalse(session.claimAutoConnect(true, true, false))
         assertTrue(session.claimAutoConnect(true, true, true))
     }
+
+    @Test fun pollingContinuesWhileAnyOwnerWantsIt() {
+        val session = SessionOwnership()
+        session.acquire(SessionOwner.Activity)
+        session.acquire(SessionOwner.LiveStatus)
+        assertTrue(session.setPolling(SessionOwner.Activity, true))
+        assertTrue(session.setPolling(SessionOwner.LiveStatus, true))
+        // Leaving the app keeps the live status polling.
+        assertTrue(session.setPolling(SessionOwner.Activity, false))
+        // Screen off.
+        assertFalse(session.setPolling(SessionOwner.LiveStatus, false))
+    }
+
+    @Test fun releasingAnOwnerDropsItsPolling() {
+        val session = SessionOwnership()
+        session.acquire(SessionOwner.Activity)
+        session.acquire(SessionOwner.LiveStatus)
+        session.setPolling(SessionOwner.LiveStatus, true)
+        session.release(SessionOwner.LiveStatus)
+        assertFalse(session.wantsPolling)
+    }
+
+    @Test fun anOwnerThatHoldsNothingCannotStartPolling() {
+        val session = SessionOwnership()
+        assertFalse(session.setPolling(SessionOwner.LiveStatus, true))
+    }
+
+    @Test fun liveStatusBlocksBackgroundRefresh() {
+        val session = SessionOwnership()
+        session.acquire(SessionOwner.LiveStatus)
+        assertFalse(session.canRefresh())
+        var connected = true
+        session.runRefreshCleanupIfIdle { connected = false }
+        assertTrue(connected)
+    }
 }

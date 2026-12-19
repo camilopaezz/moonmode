@@ -11,8 +11,10 @@ import dev.camilo.st2mode.ble.St2GattClient
  * SPP connection at a time, so a second socket would drop the first. [acquire] creates the client on first use;
  * [release] closes the worker only when the last owner drops its ref.
  *
- * Polling is **not** owned here. Only a resumed [MainActivity] may call
- * [St2GattClient.setPollingEnabled]. A widget service must leave polling off.
+ * Polling goes through [setPolling], never [St2GattClient.setPollingEnabled]
+ * directly: a resumed [MainActivity] and the live status service while the screen is
+ * on each ask for it, and the client polls while either does. A widget service and
+ * the refresh worker leave polling off.
  *
  * The widget validates permissions and the bonded selection before starting its
  * foreground service. Missing setup opens [MainActivity] directly
@@ -53,6 +55,12 @@ object St2Session {
     }
 
     @Synchronized
+    fun setPolling(owner: SessionOwner, enabled: Boolean) {
+        val wanted = ownership.setPolling(owner, enabled)
+        client?.setPollingEnabled(wanted)
+    }
+
+    @Synchronized
     fun activityResumed() { ownership.activityResumed() }
 
     @Synchronized
@@ -69,10 +77,13 @@ object St2Session {
 
     @Synchronized
     fun release(owner: SessionOwner = SessionOwner.Activity) {
+        val polled = ownership.wantsPolling
         ownership.release(owner)
         if (ownership.references == 0) {
             client?.release()
             client = null
+        } else if (polled && !ownership.wantsPolling) {
+            client?.setPollingEnabled(false)
         }
     }
 }
