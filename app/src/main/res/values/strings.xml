@@ -95,4 +95,11 @@
     <string name="version">Version</string>
     <string name="live_status">Live status</string>
     <string name="live_status_summary">Show mode and battery in the status bar while your earbuds play audio. Keeps the control connection open and reads it only while the screen is on.</string>
+    <string name="eq_section">Tuning</string>
+    <string name="eq_preset">EQ preset</string>
+    <string name="eq_reference">Reference</string>
+    <string name="eq_bass_plus">Bass+</string>
+    <string name="eq_bass_minus">Bass−</string>
+    <string name="eq_dusk_dsp">Dusk DSP</string>
+    <string name="eq_recommended">Recommended · by %1$s</string>
 </resources>

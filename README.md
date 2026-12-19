@@ -6,6 +6,9 @@ over RFCOMM on their paired Classic Bluetooth link and uses BLE only as a fallba
 [Battery protocol research](docs/battery-protocol.md) records the official app's
 GAIA commands and device validation for battery readings.
 
+[EQ protocol research](docs/eq-protocol.md) records how the official app selects
+EQ presets and writes custom curves, with device validation.
+
 [Android UI](docs/android-design.md) describes the glass control layer, screen
 behaviour, design overrides, and the debug sample screens for visual review.
 
@@ -183,6 +186,11 @@ To test a debug build on a phone that has a release build, install it beside the
 ./gradlew :app:assembleDebug -Pmoonmode.debugSuffix=.dev
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+## Credits
+
+The Dusk DSP tuning is the "ST2 Dusk DSP" community profile by 13jaysan, shared through
+the Moondrop app. MoonMode includes its EQ bands and credits the author on the Tuning page.
 
 ## License
 
