@@ -1,6 +1,8 @@
 package dev.camilo.st2mode
 
 import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
@@ -27,7 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
 import dev.camilo.st2mode.ble.St2GattClient
+import dev.camilo.st2mode.live.St2LiveStatus
 import dev.camilo.st2mode.ui.HomeScreen
 import dev.camilo.st2mode.ui.SettingsScreen
 import dev.camilo.st2mode.ui.TuningScreen
@@ -61,6 +65,10 @@ class MainActivity : ComponentActivity() {
             client.refreshBonded()
         }
     }
+
+    private val notificationLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { lifecycleScope.launch { St2LiveStatus.sync(this@MainActivity) } }
 
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -135,8 +143,16 @@ class MainActivity : ComponentActivity() {
                                     client.resetSelectedEndpoint()
                                     screen = Screen.Home
                                 }, onUpdate = {
+                                    val enablingLiveStatus = it.liveStatus && !preferences.liveStatus
                                     settings.update(it)
                                     St2WidgetRefresh.sync(this@MainActivity)
+                                    if (enablingLiveStatus && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                                        PackageManager.PERMISSION_GRANTED) {
+                                        notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        lifecycleScope.launch { St2LiveStatus.sync(this@MainActivity) }
+                                    }
                                 })
                         }
                         Screen.Home -> HomeScreen(
@@ -144,7 +160,9 @@ class MainActivity : ComponentActivity() {
                             onSettings = { screen = Screen.Settings },
                             onConnect = {
                                 if (client.hasPermissions()) {
+                                    St2LiveStatus.userConnected()
                                     client.connect()
+                                    lifecycleScope.launch { St2LiveStatus.sync(this@MainActivity) }
                                 } else {
                                     permissionLauncher.launch(
                                         arrayOf(
@@ -154,7 +172,10 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                             },
-                            onDisconnect = client::disconnect,
+                            onDisconnect = {
+                                St2LiveStatus.userDisconnected(this@MainActivity)
+                                client.disconnect()
+                            },
                             onEndpoint = client::confirmEndpoint,
                             onMode = client::setMode,
                             onTuning = { screen = Screen.Tuning },
@@ -173,8 +194,9 @@ class MainActivity : ComponentActivity() {
                 foregroundHeld = true
             }
             bluetoothAllowed = client.hasPermissions()
-            client.setPollingEnabled(true)
+            St2Session.setPolling(SessionOwner.Activity, true)
             if (client.hasPermissions()) client.refreshBonded()
+            lifecycleScope.launch { St2LiveStatus.sync(this@MainActivity) }
         }
     }
 
@@ -183,14 +205,13 @@ class MainActivity : ComponentActivity() {
             St2Session.activityPaused()
             foregroundHeld = false
         }
-        if (::client.isInitialized) client.setPollingEnabled(false)
+        if (::client.isInitialized) St2Session.setPolling(SessionOwner.Activity, false)
         St2ModeWidget.updateAll(this)
         super.onPause()
     }
 
     override fun onDestroy() {
         if (sessionHeld) {
-            client.setPollingEnabled(false)
             St2Session.release()
             sessionHeld = false
         }

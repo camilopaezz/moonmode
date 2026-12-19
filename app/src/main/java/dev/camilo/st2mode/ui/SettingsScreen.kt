@@ -19,6 +19,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BlurOff
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BrightnessAuto
@@ -124,9 +125,13 @@ fun SettingsScreen(
             item { SectionLabel(stringResource(R.string.connection_settings)) }
             item {
                 SegmentedGroup {
-                    ToggleRow(0, 1, Icons.Rounded.PowerSettingsNew, R.string.connect_on_open,
+                    ToggleRow(0, 2, Icons.Rounded.PowerSettingsNew, R.string.connect_on_open,
                         R.string.connect_on_open_summary, preferences.connectOnOpen) {
                         onUpdate(preferences.copy(connectOnOpen = it))
+                    }
+                    ToggleRow(1, 2, Icons.Rounded.BatteryChargingFull, R.string.live_status,
+                        R.string.live_status_summary, preferences.liveStatus) {
+                        onUpdate(preferences.copy(liveStatus = it))
                     }
                 }
             }
