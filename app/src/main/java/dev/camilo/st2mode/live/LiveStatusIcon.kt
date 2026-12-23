@@ -20,8 +20,8 @@ import dev.camilo.st2mode.ui.modeIcon
 internal object LiveStatusIcon {
     /** Stroke and glyph sizes as fractions of the ring's outer diameter. */
     private const val STROKE = 5f / 48
-    /** The glyphs' strokes fit inside this box of the 48-unit viewport (waves are wide, not tall). */
-    private const val GLYPH = 38f / 48
+    /** Leave clearance between the sun rays and the battery ring. */
+    private const val GLYPH = 34f / 48
 
     /** Track alpha: the status bar keeps partial alpha, so the empty part reads as dim grey. */
     private const val TRACK_ALPHA = 70
