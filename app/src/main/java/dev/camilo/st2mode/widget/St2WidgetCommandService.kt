@@ -61,6 +61,7 @@ class St2WidgetCommandService : Service() {
             }
             startForeground(NOTIFICATION_ID, notification(mode), startupType)
             if (mode == null || St2ModeWidget.targetOrNull(this) == null) {
+                St2ModeWidget.pendingMode = null
                 St2ModeWidget.updateAll(this, "Open app to set up Bluetooth")
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelfResult(startId)
@@ -68,11 +69,13 @@ class St2WidgetCommandService : Service() {
             }
             startForeground(NOTIFICATION_ID, notification(mode), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         } catch (_: SecurityException) {
+            St2ModeWidget.pendingMode = null
             St2ModeWidget.updateAll(this, "Open the app to allow Bluetooth")
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelfResult(startId)
             return START_NOT_STICKY
         } catch (_: IllegalStateException) {
+            St2ModeWidget.pendingMode = null
             St2ModeWidget.updateAll(this, "Open the app to change mode")
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelfResult(startId)
@@ -130,6 +133,8 @@ class St2WidgetCommandService : Service() {
             null -> "Timeout"
         }
         debugLog("widget-$outcome-${mode.label} elapsedMs=${SystemClock.elapsedRealtime() - started}")
+        // A newer request stays pending.
+        if (St2ModeWidget.pendingMode == mode) St2ModeWidget.pendingMode = null
         St2ModeWidget.updateAll(this, when (sent) {
             true -> null
             null -> "Timed out. Open app to check"
@@ -176,6 +181,7 @@ class St2WidgetCommandService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        St2ModeWidget.pendingMode = null
         requests.close()
         if (client != null) {
             St2Session.release(SessionOwner.WidgetCommand)

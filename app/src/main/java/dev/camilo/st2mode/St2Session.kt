@@ -66,6 +66,11 @@ object St2Session {
     @Synchronized
     fun activityPaused() { ownership.activityPaused() }
 
+    /** True while an open control session can reach the earbuds at [address]. */
+    @Synchronized
+    fun isReady(address: String): Boolean =
+        client?.state?.value?.let { it.ready && it.selectedAddress.equals(address, ignoreCase = true) } == true
+
     /** The launch attempt belongs to this client, including any owners keeping it alive. */
     @Synchronized
     fun connectOnOpenIfNeeded(enabled: Boolean) {

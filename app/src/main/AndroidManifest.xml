@@ -32,6 +32,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Touching and holding the Quick Settings tile opens the app. -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
         </activity>
         <receiver
             android:name=".widget.St2ModeWidget"
@@ -57,6 +61,16 @@
             android:name=".widget.St2WidgetCommandService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice|shortService" />
+        <service
+            android:name=".tile.St2ModeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_mode_anc"
+            android:label="@string/launcher_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <receiver
             android:name=".widget.St2WidgetScheduleReceiver"
             android:exported="false">

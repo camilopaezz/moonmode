@@ -21,6 +21,9 @@ import dev.camilo.st2mode.ble.AncMode
 import dev.camilo.st2mode.decodeWidgetMode
 import dev.camilo.st2mode.widgetModes
 import dev.camilo.st2mode.widgetTargetOrNull
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Home-screen RemoteViews widget: Off / ANC / Transparency.
@@ -44,18 +47,7 @@ class St2ModeWidget : AppWidgetProvider() {
         when (intent.action) {
             ACTION_SET_MODE -> {
                 val mode = decodeWidgetMode(intent.getStringExtra(EXTRA_MODE)) ?: return
-                // A launcher may retain an old command PendingIntent after Bluetooth changes.
-                if (targetOrNull(context) == null) {
-                    updateAll(context, "Open app to set up Bluetooth")
-                    return
-                }
-                try {
-                    ContextCompat.startForegroundService(context, commandIntent(context, mode))
-                } catch (_: SecurityException) {
-                    updateAll(context, "Open app to allow Bluetooth")
-                } catch (_: IllegalStateException) {
-                    updateAll(context, "Open app to change mode")
-                }
+                requestMode(context, mode)
             }
             else -> super.onReceive(context, intent)
         }
@@ -67,7 +59,7 @@ class St2ModeWidget : AppWidgetProvider() {
         appWidgetIds: IntArray,
     ) {
         St2WidgetRefresh.sync(context)
-        appWidgetManager.updateAppWidget(appWidgetIds, buildRemoteViews(context, transientStatus))
+        appWidgetManager.updateAppWidget(appWidgetIds, buildRemoteViews(context, status.value))
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) { St2WidgetRefresh.sync(context) }
@@ -76,11 +68,36 @@ class St2ModeWidget : AppWidgetProvider() {
         const val ACTION_SET_MODE = "dev.camilo.st2mode.widget.SET_MODE"
         const val EXTRA_MODE = "mode"
 
+        private val transientStatus = MutableStateFlow<String?>(null)
+
+        /** The in-flight or failure text, shared with the Quick Settings tile. */
+        internal val status: StateFlow<String?> = transientStatus.asStateFlow()
+
+        /** The latest mode requested and not yet confirmed or failed. */
         @Volatile
-        private var transientStatus: String? = null
+        internal var pendingMode: AncMode? = null
 
         @Volatile
         private var statusReplacesCaption = false
+
+        /** Sends [mode] through the command service. Widget and Quick Settings taps both end up here. */
+        internal fun requestMode(context: Context, mode: AncMode) {
+            // A launcher may retain an old command PendingIntent after Bluetooth changes.
+            if (targetOrNull(context) == null) {
+                updateAll(context, "Open app to set up Bluetooth")
+                return
+            }
+            pendingMode = mode
+            try {
+                ContextCompat.startForegroundService(context, commandIntent(context, mode))
+            } catch (_: SecurityException) {
+                pendingMode = null
+                updateAll(context, "Open app to allow Bluetooth")
+            } catch (_: IllegalStateException) {
+                pendingMode = null
+                updateAll(context, "Open app to change mode")
+            }
+        }
 
         /**
          * Refresh every instance. [status] is the in-flight/failure overlay kept
@@ -94,14 +111,14 @@ class St2ModeWidget : AppWidgetProvider() {
             replaceCaption: Boolean = false,
         ) {
             if (!preserveStatus) {
-                transientStatus = status
                 statusReplacesCaption = replaceCaption
+                transientStatus.value = status
             }
             val app = context.applicationContext
             val manager = AppWidgetManager.getInstance(app)
             val ids = manager.getAppWidgetIds(ComponentName(app, St2ModeWidget::class.java))
             if (ids.isEmpty()) return
-            manager.updateAppWidget(ids, buildRemoteViews(app, transientStatus))
+            manager.updateAppWidget(ids, buildRemoteViews(app, transientStatus.value))
         }
 
         /**
