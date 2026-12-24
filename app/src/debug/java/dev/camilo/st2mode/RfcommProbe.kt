@@ -24,7 +24,7 @@ import java.io.IOException
  * GAIA notifications. It sends a SET only for `preset:<id>`, `writeback` and
  * `bandgain`, on request.
  *
- * adb shell am start -n dev.camilo.st2mode/.RfcommProbeActivity \
+ * adb shell am start -n dev.camilo.st2mode.dev/dev.camilo.st2mode.RfcommProbeActivity \
  *   --es plan "poll:600:2000" [--es address AA:BB:..]
  *
  * Plan steps, comma separated:
@@ -54,7 +54,7 @@ class RfcommProbeActivity : Activity() {
 
 /**
  * Starts the widget's command service the way a widget tap does, for adb testing:
- * adb shell am start -n dev.camilo.st2mode/.WidgetCommandProbeActivity --es mode Anc
+ * adb shell am start -n dev.camilo.st2mode.dev/dev.camilo.st2mode.WidgetCommandProbeActivity --es mode Anc
  */
 class WidgetCommandProbeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {

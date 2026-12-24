@@ -21,7 +21,7 @@ import dev.camilo.st2mode.widget.St2ModeWidget
 
 /**
  * Sample data for visual review, launched with
- * `adb shell am start -n dev.camilo.st2mode/.SampleActivity --es screen home|tuning|settings
+ * `adb shell am start -n dev.camilo.st2mode.dev/dev.camilo.st2mode.SampleActivity --es screen home|tuning|settings
  *  --es state connected|cached|error|setup --es theme light|dark`, or the deep link
  * `moonmode-sample://sample?screen=home&state=connected&theme=dark`. Add `widget=off|anc|transparency`
  * to seed the widget's last-known mode for review. Add `battery=82,64` for a live reading

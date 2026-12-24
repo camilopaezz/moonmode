@@ -166,9 +166,9 @@ so an EQ failure never ends the session or affects ANC state.
 
 ## Probe
 
-The debug probe is installed beside a release build with
-`./gradlew :app:assembleDebug -Pmoonmode.debugSuffix=.dev`. Close the Moondrop app
-first, since it holds the only RFCOMM control connection.
+The debug probe installs beside a release build with
+`./gradlew :app:assembleDebug`. Close the Moondrop app first, since it holds the
+only RFCOMM control connection.
 
 ```sh
 adb shell am start -n dev.camilo.st2mode.dev/dev.camilo.st2mode.RfcommProbeActivity \

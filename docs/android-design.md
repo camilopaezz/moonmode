@@ -65,7 +65,7 @@ Launcher widgets cannot blur, so the widget is the solid glass state: an opaque 
 
 ## Launcher icon
 
-The adaptive icon shows the two layers. The background layer is the content: a night sky that fades from the brand purple to near black. The foreground layer is one glass lens, 52 of 108 units across, holding the dot-matrix M from the wordmark. Behind the glass is a soft crescent moon, lit on its lower-left edge. Over it sits the dark `surfaceContainerHigh` tint at 60 %, and a 1 dp lit rim edges the lens. The themed (monochrome) layer is the M alone. `assets/icon.svg` is generated from the two drawables and previews them in a 24-unit rounded square.
+The adaptive icon shows the two layers. The background layer is the content: a night sky that fades from the brand purple to near black. The foreground layer is one glass lens, 52 of 108 units across, holding the dot-matrix M from the wordmark. Behind the glass is a soft crescent moon, lit on its lower-left edge. Over it sits the dark `surfaceContainerHigh` tint at 60 %, and a 1 dp lit rim edges the lens. The themed (monochrome) layer is the M alone. Debug and preview builds (`app/src/debug/res`, `app/src/preview/res`) turn the sky green or blue and shrink the lens above a white band that reads DEBUG or PREVIEW; the band is cut into the themed layer too. `assets/icon.svg` is generated from the two drawables and previews them in a 24-unit rounded square.
 
 ## Overrides
 
@@ -83,7 +83,7 @@ The adaptive icon shows the two layers. The background layer is the content: a n
 Debug and preview builds include `SampleActivity` (`app/src/review`), which renders labelled sample states without Bluetooth:
 
 ```sh
-adb shell am start -n dev.camilo.st2mode/.SampleActivity \
+adb shell am start -n dev.camilo.st2mode.dev/dev.camilo.st2mode.SampleActivity \
   --es screen home --es state connected --es theme dark
 ```
 
