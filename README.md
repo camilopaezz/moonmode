@@ -180,12 +180,13 @@ minSdk 31. Pair the buds in system Bluetooth settings first, then pick them from
 
 Only the BLE fallback scans for the separate control endpoint and asks you to confirm its address. The confirmed address is saved for that bonded audio device, so later BLE connections (even after restarting the app) skip the scan. If the saved BLE address stops working, the app scans again and asks for confirmation. If multiple same-name earbuds are nearby, move away from the others and scan again; the advertised name alone cannot prove which audio device an endpoint belongs to.
 
-To test a debug build on a phone that has a release build, install it beside the release app:
+Debug, preview and release builds install side by side. Each has its own icon and name:
 
-```sh
-./gradlew :app:assembleDebug -Pmoonmode.debugSuffix=.dev
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
+| Build | Package | Name | Icon |
+| --- | --- | --- | --- |
+| `release` | `dev.camilo.st2mode` | MoonMode | purple |
+| `preview` | `dev.camilo.st2mode.preview` | MoonMode preview | blue, PREVIEW band |
+| `debug` | `dev.camilo.st2mode.dev` | MoonMode debug | green, DEBUG band |
 
 ## Credits
 

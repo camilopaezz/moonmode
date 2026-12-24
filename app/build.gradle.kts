@@ -34,8 +34,8 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
-            // -Pmoonmode.debugSuffix=.dev installs beside a release build for device testing.
-            providers.gradleProperty("moonmode.debugSuffix").orNull?.let { applicationIdSuffix = it }
+            // Its own package, so it installs beside the release and preview builds.
+            applicationIdSuffix = ".dev"
         }
         release {
             // R8: Compose and every library otherwise run unoptimized bytecode.
