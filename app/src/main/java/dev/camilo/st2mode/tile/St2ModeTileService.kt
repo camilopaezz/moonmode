@@ -25,6 +25,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
@@ -45,7 +46,7 @@ class St2ModeTileService : TileService() {
         listening = scope.launch {
             // The status flow emits its current value, which draws the tile the first time.
             merge(bluetoothChanges(), St2SelectionStore(this@St2ModeTileService).modeChanges(),
-                St2ModeWidget.status.map { })
+                St2Session.readyAddress.map { }, St2ModeWidget.status.map { })
                 .conflate()
                 .collect { refresh() }
         }
@@ -72,7 +73,7 @@ class St2ModeTileService : TileService() {
         val address = St2ModeWidget.targetOrNull(this)?.bondedAddress
         // A BLE session can be ready while the earbuds play audio for another device.
         val connected = address != null &&
-            (St2Session.isReady(address) || isAudioConnected(this, address))
+            (address.equals(St2Session.readyAddress.first(), ignoreCase = true) || isAudioConnected(this, address))
         show(tileContent(connected, St2SelectionStore(this).loadLastKnownMode(), St2ModeWidget.status.value))
     }
 
