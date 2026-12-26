@@ -75,6 +75,19 @@ a successful mode change into an error.
 subscriptions for immediate mode and battery changes. Those device events are
 not yet verified or enabled by MoonMode.
 
+## Quick Settings tile
+
+Edit Quick Settings and add the **MoonMode** tile. Each tap moves to the next mode:
+Off, ANC, Transparency, then Off again. Quick taps continue from the mode still being
+sent. A tap uses the same command path as the widget, so the widget and Live status
+follow it, and the tile shows the same progress and failure messages.
+
+The tile's icon and label are the last confirmed mode, and it is lit for ANC and
+Transparency. Opening Quick Settings does not read the earbuds, so a mode changed on
+the earbuds themselves shows up after the next app, Live status, or widget reading.
+The tile is unavailable while the selected earbuds aren't connected. Touch and hold it
+to open the app.
+
 ## Live status
 
 Live status is off by default; turn it on in Settings. While the selected earbuds

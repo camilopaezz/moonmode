@@ -1,8 +1,12 @@
 package dev.camilo.st2mode
 
 import android.content.Context
+import android.content.SharedPreferences
 import dev.camilo.st2mode.ble.AncMode
 import dev.camilo.st2mode.ble.BatteryLevels
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 
 /**
  * Selected bonded audio address and last-known ANC mode.
@@ -30,6 +34,15 @@ class St2SelectionStore(context: Context) {
 
     fun clearLastKnownMode() {
         prefs.edit().remove(KEY_LAST_MODE).apply()
+    }
+
+    /** Emits on every change to the last-known mode while collected. */
+    fun modeChanges(): Flow<Unit> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KEY_LAST_MODE) trySend(Unit)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
     fun loadBatteryLevels(address: String, now: Long = System.currentTimeMillis()): BatteryLevels? {

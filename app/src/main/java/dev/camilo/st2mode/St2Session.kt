@@ -2,6 +2,13 @@ package dev.camilo.st2mode
 
 import android.content.Context
 import dev.camilo.st2mode.ble.St2GattClient
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /**
  * Process-scoped owner of the single [St2GattClient].
@@ -30,7 +37,10 @@ import dev.camilo.st2mode.ble.St2GattClient
  * [release]s while the service still holds a ref, the GATT client stays alive.
  */
 object St2Session {
-    private var client: St2GattClient? = null
+    private val clients = MutableStateFlow<St2GattClient?>(null)
+    private var client: St2GattClient?
+        get() = clients.value
+        set(value) { clients.value = value }
     private val ownership = SessionOwnership()
 
     @Synchronized
@@ -65,6 +75,12 @@ object St2Session {
 
     @Synchronized
     fun activityPaused() { ownership.activityPaused() }
+
+    /** The earbuds an open control session can reach, or null. Collecting it never creates a client. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val readyAddress: Flow<String?> = clients
+        .flatMapLatest { shared -> shared?.state?.map { state -> state.selectedAddress.takeIf { state.ready } } ?: flowOf(null) }
+        .distinctUntilChanged()
 
     /** The launch attempt belongs to this client, including any owners keeping it alive. */
     @Synchronized
