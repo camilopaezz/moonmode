@@ -155,7 +155,7 @@ disconnected and skip a widget refresh.
 
 ## CI
 
-GitHub Actions runs unit tests, Android lint, and a debug APK build on pushes to `main` and pull requests. You can also run it manually from the Actions tab. Each run uploads reports and, when successful, a `moonmode-debug` APK artifact, retained for seven days.
+GitHub Actions runs unit tests, Android lint, and a preview APK build on pushes to `main` and pull requests. You can also run it manually from the Actions tab. Each run uploads reports and, when successful, a `moonmode-preview` APK artifact, retained for seven days. That is the release build with the sample screens, signed with a key kept for CI previews, and it installs beside the debug and release apps.
 
 The CI APK uses a debug signing key. Installing it over a locally built APK may require uninstalling the local app first if their signing keys differ.
 
