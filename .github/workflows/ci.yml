@@ -50,6 +50,8 @@ jobs:
           fi
           mkdir -p ~/.android
           echo "$PREVIEW_KEYSTORE" | base64 --decode > ~/.android/debug.keystore
+          # The runner sets XDG_CONFIG_HOME, where this Android plugin would otherwise look for the key.
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
 
       - name: Run unit tests, lint, and build preview APK
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assemblePreview
